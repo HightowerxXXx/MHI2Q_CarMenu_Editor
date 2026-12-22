@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MMI CarMenu Editor</title><style>:root{--bg:#141516;--panel:#1d1f21;--line:#34383b;--text:#e9eaea;--dim:#a3a8ab;--red:#e0102b;--mark:#1af2ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:#2a2d30;border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+button:hover{background:#34383b}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}button.main:hover{background:#f0243e}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:600;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0 0 10px}
+.dim{color:var(--dim)}.small{font-size:13px}.grow{flex:1}[hidden]{display:none!important}
+.chip{border:1px solid var(--line);border-radius:4px;padding:5px 10px;background:none}.chip[aria-pressed=true]{border-color:var(--red);background:#2a1519}
+#start{max-width:720px;margin:7vh auto;padding:0 20px}
+#start h2{font-size:28px;font-weight:600;line-height:1.2;margin-bottom:12px;text-wrap:balance}
+.drop{display:block;border:2px dashed #565c60;border-radius:6px;padding:44px 20px;text-align:center;margin:22px 0;cursor:pointer}
+.drop:hover,.over{border-color:var(--red)!important;background:#1f1719}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+.stage{padding:20px;min-width:0}
+.screen{position:relative;container-type:inline-size;background:#000;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px #000,0 0 0 9px #25282a,0 0 0 10px #44494d;margin:10px;aspect-ratio:var(--ar,2.133)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.menu{position:absolute;left:2%;top:5%;bottom:5%;width:33.5%;overflow-y:auto;border:1px solid #4b4f52;border-radius:4px;background:rgba(8,9,10,.82);padding:5px;scrollbar-width:thin;scrollbar-color:#666 transparent}
+.menu button{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:2px solid transparent;border-radius:4px;padding:.55cqw .9cqw;font-size:max(12px,2.1cqw);line-height:1.25}
+.menu button:hover{background:#26292b}.menu button[aria-current=true]{border-color:var(--red)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:auto}
+.split{position:absolute;top:0;bottom:0;width:28px;margin-left:-14px;cursor:ew-resize;touch-action:none}
+.split:before{content:"";position:absolute;left:13px;top:0;bottom:0;width:2px;background:#fff}
+.tag{position:absolute;bottom:8px;padding:2px 8px;background:rgba(0,0,0,.75);border-radius:3px;font-size:12px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 10px 0}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}.seg button[aria-pressed=true]{background:#e9eaea;color:#141516}
+label.c{display:inline-flex;gap:6px;align-items:center;cursor:pointer}input{accent-color:var(--red)}
+aside{border-left:1px solid var(--line);background:var(--panel);min-height:calc(100vh - 62px)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 4px;white-space:nowrap}.tabs button[aria-selected=true]{border-color:var(--red);font-weight:600}
+.pane{padding:18px}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:14px}
+.card.over{border-style:dashed}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pic{display:block;width:100%;height:190px;object-fit:contain;margin:8px 0;border-radius:4px;background:repeating-conic-gradient(#3c4043 0 25%,#2b2e30 0 50%) 0 0/18px 18px}
+.name{font-weight:600;overflow-wrap:anywhere}
+.parts button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:4px;background:none;border-color:transparent}.parts button:hover{background:#2a2d30}.parts button[aria-pressed=true]{border-color:var(--mark)}
+.sw{flex:none;width:18px;height:18px;border-radius:3px;border:1px solid #777}
+.ctl{display:grid;grid-template-columns:104px 38px 1fr 46px;gap:8px;align-items:center;margin:8px 0}.ctl input[type=color]{width:38px;height:28px;padding:2px;background:none;border:1px solid var(--line);border-radius:4px}.ctl input[type=range]{width:100%}.ctl output{text-align:right;font-variant-numeric:tabular-nums}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.imgs button{padding:6px;text-align:left;min-width:0}.imgs .pic{height:84px;margin:0 0 4px}.imgs .name{font-size:12px;font-weight:400}
+#search{width:100%;padding:8px 10px;background:#141516;border:1px solid var(--line);border-radius:4px;margin-bottom:12px}
+.log{list-style:none;margin:0;padding:0}.log li{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+pre{background:#101112;padding:10px;border-radius:4px;overflow:auto;font-size:13px;user-select:all}
+.warn{border-left:4px solid #f0b400;padding:4px 0 4px 10px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:#f2f3f3;color:#141516;padding:10px 16px;border-radius:4px;z-index:9}#toast.err{background:#ffd9de}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:10px}.grid button{padding:0;overflow:hidden;text-align:left;background:#000}.grid canvas{display:block;width:100%}.grid span{display:block;padding:6px 8px;background:#2a2d30;font-size:13px}
+@media(max-width:980px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}.stage{padding:10px 4px}}
+.c.big input{width:52px;height:34px;padding:2px;background:none;border:1px solid var(--line);border-radius:4px}
+.file{display:inline-flex}.file .chip{border-radius:4px 0 0 4px}.file .x{border-radius:0 4px 4px 0;border-left:0;background:none;padding:5px 9px;color:var(--dim)}.file .x:hover{background:var(--red);color:#fff}
+h1 small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+</style></head>
+<body>
+<header><h1>MMI CarMenu Editor<small>Fahrzeugmenüs ansehen, umfärben, speichern</small></h1><div id="files" class="row"></div><span class="grow"></span>
+<button id="more" hidden>kzb laden</button><button id="ref" hidden>Vergleichsdatei laden</button></header>
+<input type="file" id="pick" accept=".kzb,.bak" multiple hidden><input type="file" id="pickref" accept=".kzb,.bak" hidden><input type="file" id="pickimg" accept="image/*" hidden>
+<section id="start"><h2>Sieh dir deine Fahrzeugmenüs an, bevor du sie auf die Unit spielst</h2>
+<p>Lade die originale <b>CARMENU_….kzb</b> aus deinem MIB2 High. Das Programm merkt sie sich, du änderst nur noch und bekommst die fertige Datei. Es liest Auto, Licht, Kamera und alle Menübilder aus der Datei und zeichnet jedes Menü wie im MMI.</p>
+<label class="drop" id="drop" for="pick" tabindex="0"><b>Originale kzb hierher ziehen oder auswählen</b><br><span class="dim">Lade beide Varianten zusammen, zum Beispiel AU426 und AU426_9. Eine schon bearbeitete kzb ziehst du danach dazu.</span></label>
+<p class="dim small">Alles läuft in diesem Browser. Es wird nichts hochgeladen, und deine Originaldatei bleibt unverändert. Die Datei liegt auf der Unit in /eso/hmi/lsd/kzbs/HMISystemEvoHigh/.</p></section>
+<main id="app" hidden><div class="stage">
+<div class="screen" id="screen"><canvas id="cv" aria-label="Vorschau des Menüs"></canvas><div class="split" id="split" role="slider" aria-label="Vergleichslinie" tabindex="0" hidden></div><span class="tag" id="tagl" style="left:37%" hidden></span><span class="tag" id="tagr" style="right:8px" hidden></span><nav class="menu" id="menu" aria-label="Menüs"></nav></div>
+<div class="bar"><div class="seg" id="mode"><button data-m="new">Geändert</button><button data-m="old">Vorher</button><button data-m="split">Geteilt</button></div>
+<label class="c"><input type="checkbox" id="oOverlay" checked>Menübild</label><label class="c"><input type="checkbox" id="oCar" checked>Auto</label><label class="c"><input type="checkbox" id="oFloor" checked>Boden</label><label class="c"><input type="checkbox" id="oRhd">Rechtslenker</label>
+<span class="grow"></span><button id="undo" title="Strg+Z" disabled>Rückgängig</button><button id="redo" title="Strg+Y" disabled>Wiederholen</button><button id="reset" hidden>Ansicht zurücksetzen</button><button id="all">Übersicht</button><button id="shot">Bild speichern</button></div>
+<p class="dim small" style="margin:12px 10px">Ziehen dreht das Auto, dabei ist das Menübild ausgeblendet. Ein Klick auf das Auto zeigt, zu welchem Teil die Stelle gehört.</p>
+<div class="grid" id="grid" hidden></div></div>
+<aside><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="menu">Menübild</button><button role="tab" data-t="parts">Autoteile</button><button role="tab" data-t="images">Alle Bilder</button><button role="tab" data-t="save">Speichern</button></div><div class="pane" id="pane"></div></aside></main>
+<div id="toast" role="status" hidden></div>
+<script>!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){var _e={};"use strict";_e.deflate=xt,_e.deflateSync=zt,_e.inflate=St,_e.inflateSync=At,_e.gzip=Tt,_e.compress=Tt,_e.gzipSync=It,_e.compressSync=It,_e.gunzip=Ft,_e.gunzipSync=qt,_e.zlib=jt,_e.zlibSync=Gt,_e.unzlib=Bt,_e.unzlibSync=Ht,_e.gzip=Tt,_e.compress=Tt,_e.decompress=Vt,_e.decompressSync=Yt,_e.strToU8=tn,_e.strFromU8=nn,_e.zip=mn,_e.zipSync=bn,_e.unzip=Sn,_e.unzipSync=An;var t=(typeof module!='undefined'&&typeof exports=='object'?function(_f){"use strict";var e,t,r,n=";var __w=require('worker_threads');__w.parentPort.on('message',function(m){onmessage({data:m})}),postMessage=function(m,t){__w.parentPort.postMessage(m,t)},close=process.exit;self=global";try{e=require("worker_threads"),t=e.Worker,r=e.isMarkedAsUntransferable}catch(e){}_f.default=t?function(e,o,s,a){var u=!1,i=new t(e+n,{eval:!0}).on("error",function(e){return a(e,null)}).on("message",function(e){return a(null,e)}).on("exit",function(e){e&&!u&&a(Error("exited with code "+e),null)});return i.postMessage(s),i.postMessage=function(e,n){r&&n&&(n=n.filter(function(e){return!r(e)})),t.prototype.postMessage.call(i,e,n)},i.terminate=function(){return u=!0,t.prototype.terminate.call(i)},i}:function(e,t,r,n){setImmediate(function(){return n(Error("async operations unsupported - update to Node 12+ (or Node 10-11 with the --experimental-worker CLI flag)"),null)});var o=function(){};return{terminate:o,postMessage:o}};return _f}:function(_f){"use strict";var e={};_f.default=function(r,t,s,a){var n=new Worker(e[t]||(e[t]=URL.createObjectURL(new Blob([r+';addEventListener("error",function(e){e=e.error;postMessage({$e$:[e.message,e.code,e.stack]})})'],{type:"text/javascript"}))));return n.onmessage=function(e){var r=e.data,t=r.$e$;if(t){var s=Error(t[0]);s.code=t[1],s.stack=t[2],a(s,null)}else a(null,r)},n.postMessage(s),n};return _f})({}),n=Uint8Array,r=Uint16Array,e=Int32Array,i=new n([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),o=new n([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),s=new n([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),a=function(t,n){for(var i=new r(31),o=0;o<31;++o)i[o]=n+=1<<t[o-1];var s=new e(i[30]);for(o=1;o<30;++o)for(var a=i[o];a<i[o+1];++a)s[a]=a-i[o]<<5|o;return{b:i,r:s}},u=a(i,2),h=u.b,f=u.r;h[28]=258,f[258]=28;for(var c=a(o,0),l=c.b,p=c.r,v=new r(32768),d=0;d<32768;++d){var g=(43690&d)>>1|(21845&d)<<1;v[d]=((65280&(g=(61680&(g=(52428&g)>>2|(13107&g)<<2))>>4|(3855&g)<<4))>>8|(255&g)<<8)>>1}var y=function(t,n,e){for(var i=t.length,o=0,s=new r(n);o<i;++o)t[o]&&++s[t[o]-1];var a,u=new r(n);for(o=1;o<n;++o)u[o]=u[o-1]+s[o-1]<<1;if(e){a=new r(1<<n);var h=15-n;for(o=0;o<i;++o)if(t[o])for(var f=o<<4|t[o],c=n-t[o],l=u[t[o]-1]++<<c,p=l|(1<<c)-1;l<=p;++l)a[v[l]>>h]=f}else for(a=new r(i),o=0;o<i;++o)t[o]&&(a[o]=v[u[t[o]-1]++]>>15-t[o]);return a},m=new n(288);for(d=0;d<144;++d)m[d]=8;for(d=144;d<256;++d)m[d]=9;for(d=256;d<280;++d)m[d]=7;for(d=280;d<288;++d)m[d]=8;var b=new n(32);for(d=0;d<32;++d)b[d]=5;var w=y(m,9,0),x=y(m,9,1),z=y(b,5,0),k=y(b,5,1),M=function(t){for(var n=t[0],r=1;r<t.length;++r)t[r]>n&&(n=t[r]);return n},S=function(t,n,r){var e=n/8|0;return(t[e]|t[e+1]<<8)>>(7&n)&r},A=function(t,n){var r=n/8|0;return(t[r]|t[r+1]<<8|t[r+2]<<16)>>(7&n)},D=function(t){return(t+7)/8|0},C=function(t,r,e){return(null==r||r<0)&&(r=0),(null==e||e>t.length)&&(e=t.length),new n(t.subarray(r,e))};_e.FlateErrorCode={UnexpectedEOF:0,InvalidBlockType:1,InvalidLengthLiteral:2,InvalidDistance:3,StreamFinished:4,NoStreamHandler:5,InvalidHeader:6,NoCallback:7,InvalidUTF8:8,InvalidExtraField:9,InvalidDate:10,FilenameTooLong:11,StreamFinishing:12,InvalidZipData:13,UnknownCompressionMethod:14,CommentTooLong:15};var T=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","invalid extra field","date not in range 1980-2099","filename too long","stream finishing","invalid zip data","comment too long"],I=function(t,n,r){var e=Error(n||T[t]);if(e.code=t,Error.captureStackTrace&&Error.captureStackTrace(e,I),!r)throw e;return e},U=function(t,r,e,a){var u=t.length,f=a?a.length:0,c=8*u,p=!e,v=r.i,d=p||2!=v,g=r.f||0,m=r.p||0,b=r.b||0,w=r.l,z=r.d,T=r.m,U=r.n;if(!u||g&&!w)return p?new n(0):e.subarray(0,r.b||0);p&&(e=new n(3*u));var O=function(t){var r=e.length;if(t>r){var i=new n(Math.max(2*r,t));i.set(e),e=i}};do{if(!w){g=S(t,m,1);var F=S(t,m+1,3);if(m+=3,!F){var q=t[(V=D(m)+4)-4]|t[V-3]<<8,E=V+q;if(E>u){v&&I(0);break}d&&O(b+q),e.set(t.subarray(V,Math.min(E,V+e.length-b)),b),r.b=b+=q,r.p=m=8*E,r.f=g;continue}if(1==F)w=x,z=k,T=9,U=5;else if(2==F){var Z=S(t,m,31)+257,j=S(t,m+10,15)+4,G=Z+S(t,m+5,31)+1;m+=14;for(var $=new n(G),L=new n(19),B=0;B<j;++B)L[s[B]]=S(t,m+3*B,7);m+=3*j;var H=M(L),N=(1<<H)-1,P=y(L,H,1);for(B=0;B<G;){var V,Y=P[S(t,m,N)];if(m+=15&Y,(V=Y>>4)<16)$[B++]=V;else{var J=0,K=0;for(16==V?(K=3+S(t,m,3),m+=2,J=$[B-1]):17==V?(K=3+S(t,m,7),m+=3):18==V&&(K=11+S(t,m,127),m+=7);K--;)$[B++]=J}}var Q=$.subarray(0,Z),R=$.subarray(Z);T=M(Q),U=M(R),w=y(Q,T,1),z=y(R,U,1)}else I(1);if(m>c){v&&I(0);break}}d&&O(b+131072);for(var W=(1<<T)-1,X=(1<<U)-1,_=m;;_=m){var tt=(J=w[A(t,m)&W])>>4;if((m+=15&J)>c){v&&I(0);break}if(J||I(2),tt<256)e[b++]=tt;else{if(256==tt){_=m,w=null;break}var nt=tt-254;tt>264&&(nt=S(t,m,(1<<(it=i[B=tt-257]))-1)+h[B],m+=it);var rt=z[A(t,m)&X],et=rt>>4;if(rt||I(3),m+=15&rt,R=l[et],et>3){var it=o[et];R+=A(t,m)&(1<<it)-1,m+=it}if(m>c){v&&I(0);break}d&&O(b+131072);var ot=b+nt;if(b<R){var st=f-R,at=Math.min(R,ot);for(st+b<0&&I(3);b<at;++b)e[b]=a[st+b]}for(;b<ot;++b)e[b]=e[b-R]}}r.l=w,r.p=_,r.b=b,r.f=g,w&&(g=1,r.m=T,r.d=z,r.n=U)}while(!g&&(d||b<e.length));return b!=e.length&&p?C(e,0,b):e.subarray(0,b)},O=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8},F=function(t,n,r){var e=n/8|0;t[e]|=r<<=7&n,t[e+1]|=r>>8,t[e+2]|=r>>16},q=function(t,e){for(var i=[],o=0;o<t.length;++o)t[o]&&i.push({s:o,f:t[o]});var s=i.length,a=i.slice();if(s<=1){var u=s&&i[0].s,h=new n(u+1);return h[u]=1,{t:h,l:1}}i.sort(function(t,n){return t.f-n.f}),i.push({s:-1,f:25001});var f=i[0],c=i[1],l=0,p=1,v=2;for(i[0]={s:-1,f:f.f+c.f,l:f,r:c};p!=s-1;)f=i[i[l].f<i[v].f?l++:v++],c=i[l!=p&&i[l].f<i[v].f?l++:v++],i[p++]={s:-1,f:f.f+c.f,l:f,r:c};var d=a[0].s;for(o=1;o<s;++o)a[o].s>d&&(d=a[o].s);var g=new r(d+1),y=E(i[p-1],g,0);if(y>e){o=0;var m=0,b=y-e,w=1<<b;for(a.sort(function(t,n){return g[n.s]-g[t.s]||t.f-n.f});o<s;++o){var x=a[o].s;if(!(g[x]>e))break;m+=w-(1<<y-g[x]),g[x]=e}for(m>>=b;m>0;){var z=a[o].s;g[z]<e?m-=1<<e-g[z]++-1:++o}for(;o>=0&&m;--o){var k=a[o].s;g[k]==e&&(--g[k],++m)}y=e}return{t:new n(g),l:y}},E=function(t,n,r){return-1==t.s?Math.max(E(t.l,n,r+1),E(t.r,n,r+1)):n[t.s]=r},Z=function(t){for(var n=t.length;n&&!t[--n];);for(var e=new r(++n),i=0,o=t[0],s=1,a=function(t){e[i++]=t},u=1;u<=n;++u)if(t[u]==o&&u!=n)++s;else{if(!o&&s>2){for(;s>138;s-=138)a(32754);s>2&&(a(s>10?s-11<<5|28690:s-3<<5|12305),s=0)}else if(s>3){for(a(o),--s;s>6;s-=6)a(8304);s>2&&(a(s-3<<5|8208),s=0)}for(;s--;)a(o);s=1,o=t[u]}return{c:e.subarray(0,i),n:n}},j=function(t,n){for(var r=0,e=0;e<n.length;++e)r+=t[e]*n[e];return r},G=function(t,n,r){var e=r.length,i=D(n+2);t[i]=e,t[i+1]=e>>8,t[i+2]=255^t[i],t[i+3]=255^t[i+1];for(var o=0;o<e;++o)t[i+o+4]=r[o];return 8*(i+4+e)},$=function(t,n,e,a,u,h,f,c,l,p,v){O(n,v++,e),++u[256];for(var d=q(u,15),g=d.t,x=d.l,k=q(h,15),M=k.t,S=k.l,A=Z(g),D=A.c,C=A.n,T=Z(M),I=T.c,U=T.n,E=new r(19),$=0;$<D.length;++$)++E[31&D[$]];for($=0;$<I.length;++$)++E[31&I[$]];for(var L=q(E,7),B=L.t,H=L.l,N=19;N>4&&!B[s[N-1]];--N);var P,V,Y,J,K=p+5<<3,Q=j(u,m)+j(h,b)+f,R=j(u,g)+j(h,M)+f+14+3*N+j(E,B)+2*E[16]+3*E[17]+7*E[18];if(l>=0&&K<=Q&&K<=R)return G(n,v,t.subarray(l,l+p));if(O(n,v,1+(R<Q)),v+=2,R<Q){P=y(g,x,0),V=g,Y=y(M,S,0),J=M;var W=y(B,H,0);for(O(n,v,C-257),O(n,v+5,U-1),O(n,v+10,N-4),v+=14,$=0;$<N;++$)O(n,v+3*$,B[s[$]]);v+=3*N;for(var X=[D,I],_=0;_<2;++_){var tt=X[_];for($=0;$<tt.length;++$)O(n,v,W[rt=31&tt[$]]),v+=B[rt],rt>15&&(O(n,v,tt[$]>>5&127),v+=tt[$]>>12)}}else P=w,V=m,Y=z,J=b;for($=0;$<c;++$){var nt=a[$];if(nt>255){var rt;F(n,v,P[257+(rt=nt>>18&31)]),v+=V[rt+257],rt>7&&(O(n,v,nt>>23&31),v+=i[rt]);var et=31&nt;F(n,v,Y[et]),v+=J[et],et>3&&(F(n,v,nt>>5&8191),v+=o[et])}else F(n,v,P[nt]),v+=V[nt]}return F(n,v,P[256]),v+V[256]},L=new e([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),B=new n(0),H=function(t,s,a,u,h,c){var l=null==c.z?t.length:c.z,v=new n(u+l+5*(1+Math.ceil(l/7e3))+h),d=v.subarray(u,v.length-h),g=c.l,y=7&(c.r||0),m=c.w||0;if(s){y&&(d[0]=c.r>>3);for(var b=L[s-1],w=b>>13,x=8191&b,z=(1<<a)-1,k=c.p||new r(32768),M=c.h||new r(z+1),S=Math.ceil(a/3),A=2*S,T=function(n){return(t[n]^t[n+1]<<S^t[n+2]<<A)&z},I=new e(25e3),U=new r(288),O=new r(32),F=0,q=0,E=c.i||0,Z=0,j=m;E+2<l;++E){var B=T(E),H=32767&E,N=M[B];if(k[H]=N,M[B]=H,m<=E){var P=l-E;if((F>7e3||Z>24576)&&(P>423||!g)){y=$(t,d,0,I,U,O,q,Z,j,E-j,y),Z=F=q=0,j=E;for(var V=0;V<286;++V)U[V]=0;for(V=0;V<30;++V)O[V]=0}var Y=2,J=0,K=x,Q=H-N&32767;if(P>2&&B==T(E-Q))for(var R=Math.min(w,P)-1,W=Math.min(32767,E),X=Math.min(258,P);Q<=W&&--K&&H!=N;){if(t[E+Y]==t[E+Y-Q]){for(var _=0;_<X&&t[E+_]==t[E+_-Q];++_);if(_>Y){if(Y=_,J=Q,_>R)break;var tt=Math.min(Q,_-2),nt=0;for(V=0;V<tt;++V){var rt=E-Q+V&32767,et=rt-k[rt]&32767;et>nt&&(nt=et,N=rt)}}}Q+=(H=N)-(N=k[H])&32767}if(J){I[Z++]=268435456|f[Y]<<18|p[J];var it=31&f[Y],ot=31&p[J];q+=i[it]+o[ot],++U[257+it],++O[ot],m=E+Y,++F}else I[Z++]=t[E],++U[t[E]]}}for(E=Math.max(E,m);E<l;++E)I[Z++]=t[E],++U[t[E]];y=$(t,d,g,I,U,O,q,Z,j,E-j,y),g||(c.r=7&y|d[y/8|0]<<3,y-=7,c.h=M,c.p=k,c.i=E)}else{var st=Math.max(l,m+g);for(E=m;E<st;E+=65535){var at=E+65535;at>=l&&(d[y/8|0]=g,at=l),y=G(d,y+1,t.subarray(E,at))}c.i=l}return C(v,0,u+D(y)+h)},N=function(){for(var t=new Int32Array(256),n=0;n<256;++n){for(var r=n,e=9;--e;)r=(1&r&&-306674912)^r>>>1;t[n]=r}return t}(),P=function(){var t=-1;return{p:function(n){for(var r=t,e=0;e<n.length;++e)r=N[255&r^n[e]]^r>>>8;t=r},d:function(){return~t}}},V=function(){var t=1,n=0;return{p:function(r){for(var e=t,i=n,o=0|r.length,s=0;s!=o;){for(var a=Math.min(s+2655,o);s<a;++s)i+=e+=r[s];e=(65535&e)+15*(e>>16),i=(65535&i)+15*(i>>16)}t=e,n=i},d:function(){return(255&(t%=65521))<<24|(65280&t)<<8|(255&(n%=65521))<<8|n>>8}}},Y=function(t,r,e,i,o){if(!o&&(o={l:1},r.dictionary)){var s=r.dictionary.subarray(-32768),a=new n(s.length+t.length);a.set(s),a.set(t,s.length),t=a,o.w=s.length}return H(t,null==r.level?6:r.level,null==r.mem?o.l?Math.ceil(1.5*Math.max(8,Math.min(13,Math.log(t.length)))):20:12+r.mem,e,i,o)},J=function(t,n){var r={};for(var e in t)r[e]=t[e];for(var e in n)r[e]=n[e];return r},K=function(t,n,r){for(var e=t(),i=""+t,o=i.slice(i.indexOf("[")+1,i.lastIndexOf("]")).replace(/\s+/g,"").split(","),s=0;s<e.length;++s){var a=e[s],u=o[s];if("function"==typeof a){n+=";"+u+"=";var h=""+a;if(a.prototype)if(-1!=h.indexOf("[native code]")){var f=h.indexOf(" ",8)+1;n+=h.slice(f,h.indexOf("(",f))}else for(var c in n+=h,a.prototype)n+=";"+u+".prototype."+c+"="+a.prototype[c];else n+=h}else r[u]=a}return n},Q=[],R=function(n,r,e,i,o){if(!Q[i]){for(var s="",a={},u=0;u<n.length;++u)s=K(n[u],s,a);Q[i]={c:s,e:a}}var h=J({},Q[i].e);return(0,t.default)(Q[i].c+";$x$="+e+";onmessage=function(e){for(var k in e.data)self[k]=e.data[k];"+r+"}",i,h,o)},W=function(){return[n,r,e,i,o,s,h,l,x,k,v,T,y,M,S,A,D,C,I,U,At,et,it]},X=function(){return[n,r,e,i,o,s,f,p,w,m,z,b,v,L,B,y,O,F,q,E,Z,j,G,$,D,C,H,Y,zt,et]},_=function(){return[lt,dt,ft,P,N]},tt=function(){return[pt,vt]},nt=function(){return[gt,ft,V]},rt=function(){return[yt]},et=function(t){return postMessage(t,[t.buffer])},it=function(t){return t&&{out:t.size&&new n(t.size),dictionary:t.dictionary}},ot=function(t,n,r,e,i,o){var s=R(r,"onmessage=$x$",e,i,function(t,n){s.terminate(),o(t,n)});return s.postMessage([t,n],n.consume?[t.buffer]:[]),function(){s.terminate()}},st=function(t,n,r,e,i,o,s){var a=0,u=R(t,"var s;onmessage=function(e){var m=e.data;Array.isArray(m)?m[0]?(s.push(m[0],m[1]),postMessage([m[0].length])):s.flush(m[1]):(s=$x$(m)).ondata=function(d,f){postMessage([d,f],[d.buffer])}}",e,i,function(t,r){n.ondata||I(5),t?(u.terminate(),n.ondata(t,null,null)):Array.isArray(r)?1==r.length?(n.queuedSize-=r[0],n.ondrain&&n.ondrain(r[0]),3!=a||n.queuedSize||u.terminate()):(r[1]&&(a|=2),n.ondata(t,r[0],r[1])):s(r)});u.postMessage(r),n.queuedSize=0,n.push=function(t,r){n.ondata||I(5),a&&n.ondata(I(4,0,1),null,null),n.queuedSize+=t.length,r&&(a|=1),u.postMessage([t,r],"[object ArrayBuffer]"==Object.prototype.toString.call(t.buffer)?[t.buffer]:[])},n.terminate=function(){u.terminate()},o&&(n.flush=function(t){u.postMessage([0,t])})},at=function(t,n){return t[n]|t[n+1]<<8},ut=function(t,n){return(t[n]|t[n+1]<<8|t[n+2]<<16|t[n+3]<<24)>>>0},ht=function(t,n){return ut(t,n)+4294967296*ut(t,n+4)},ft=function(t,n,r){for(;r;++n)t[n]=r,r>>>=8},ct=function(t,n,r){for(;r;++n)r-=t[n]=r%256,r/=256},lt=function(t,n){var r=n.filename;if(t[0]=31,t[1]=139,t[2]=8,t[8]=n.level<2?4:9==n.level?2:0,t[9]=3,0!=n.mtime&&ft(t,4,Math.floor(new Date(n.mtime||Date.now())/1e3)),r){t[3]=8;for(var e=0;e<=r.length;++e)t[e+10]=r.charCodeAt(e)}},pt=function(t){31==t[0]&&139==t[1]&&8==t[2]||I(6,"invalid gzip data");var n=t[3],r=10;4&n&&(r+=2+(t[10]|t[11]<<8));for(var e=(n>>3&1)+(n>>4&1);e>0;e-=!t[r++]);return r+(2&n)},vt=function(t){var n=t.length;return(t[n-4]|t[n-3]<<8|t[n-2]<<16|t[n-1]<<24)>>>0},dt=function(t){return 10+(t.filename?t.filename.length+1:0)},gt=function(t,n){var r=n.level,e=0==r?0:r<6?1:9==r?3:2;if(t[0]=120,t[1]=e<<6|(n.dictionary&&32),t[1]|=31-(t[0]<<8|t[1])%31,n.dictionary){var i=V();i.p(n.dictionary),ft(t,2,i.d())}},yt=function(t,n){return(8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31)&&I(6,"invalid zlib data"),(t[1]>>5&1)==+!n&&I(6,"invalid zlib data: "+(32&t[1]?"need":"unexpected")+" dictionary"),2+(t[1]>>3&4)};function mt(t,n){return"function"==typeof t&&(n=t,t={}),this.ondata=n,t}var bt=function(){function t(t,r){if("function"==typeof t&&(r=t,t={}),this.ondata=r,this.o=t||{},this.s={l:0,z:0},this.b=new n(98304),this.o.dictionary){var e=this.o.dictionary.subarray(-32768);this.b.set(e),this.s.z=this.s.w=e.length}}return t.prototype.p=function(t,n){this.ondata(Y(t,this.o,0,0,this.s),n)},t.prototype.push=function(t,r){this.ondata||I(5),this.s.l&&I(4);var e=t.length+this.s.z;if(e>this.b.length){if(e>2*this.b.length-32768){var i=new n(-32768&e);i.set(this.b.subarray(0,this.s.z)),this.b=i}var o=this.b.length-this.s.z;this.b.set(t.subarray(0,o),this.s.z),this.s.z=this.b.length,this.p(this.b,!1),this.b.set(this.b.subarray(-32768)),this.b.set(t.subarray(o),32768),this.s.z=t.length-o+32768,this.s.i=32766,this.s.w=32768}else this.b.set(t,this.s.z),this.s.z+=t.length;this.s.l=1&r,(this.s.z>this.s.w+8191||r)&&(this.p(this.b,r||!1),this.s.w=this.s.i,this.s.i-=2),r&&(this.s=this.o={l:1},this.b=B)},t.prototype.flush=function(t){if(this.ondata||I(5),this.s.l&&I(4),this.p(this.b,!1),this.s.w=this.s.i,this.s.i-=2,t){var r=new n(6);r[0]=this.s.r>>3;var e=G(r,1+(7&this.s.r),B);this.s.r=0,this.ondata(r.subarray(0,e>>3),!1)}},t}();_e.Deflate=bt;var wt=function(){return function(t,n){st([X,function(){return[bt]}],this,mt.call(this,t,n),function(t){return new bt(t)},6,1)}}();function xt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X],function(t){return et(zt(t.data[0],t.data[1]))},0,r)}function zt(t,n){return Y(t,n||{},0,0)}_e.AsyncDeflate=wt;var kt=function(){function t(t,r){"function"==typeof t&&(r=t,t={}),this.ondata=r;var e=t&&t.dictionary&&t.dictionary.subarray(-32768);this.s={i:0,b:e?e.length:0},this.o=new n(32768),this.p=new n(0),e&&this.o.set(e)}return t.prototype.e=function(t){if(this.ondata||I(5),this.d&&I(4),this.p.length){if(t.length){var r=new n(this.p.length+t.length);r.set(this.p),r.set(t,this.p.length),this.p=r}}else this.p=t},t.prototype.c=function(t){this.s.i=+(this.d=t||!1);var r=this.s.b,e=U(this.p,this.s,this.o);if(this.ondata(C(e,r,this.s.b),this.d),this.o=new n(e.buffer,e.byteOffset),this.s.b>262144){var i=this.o.subarray(this.s.b-32768,this.s.b);this.o.length>1048575&&(this.o=new n(524288)),this.o.set(i),this.s.b=32768}this.p=C(this.p,this.s.p/8|0),this.s.p&=7},t.prototype.push=function(t,n){this.e(t),this.c(n)},t}();_e.Inflate=kt;var Mt=function(){return function(t,n){st([W,function(){return[kt]}],this,mt.call(this,t,n),function(t){return new kt(t)},7,0)}}();function St(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W],function(t){return et(At(t.data[0],it(t.data[1])))},1,r)}function At(t,n){return U(t,{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncInflate=Mt;var Dt=function(){function t(t,n){this.c=P(),this.l=0,this.v=1,bt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),this.l+=t.length,bt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=Y(t,this.o,this.v&&dt(this.o),n&&8,this.s);this.v&&(lt(r,this.o),this.v=0),n&&(ft(r,r.length-8,this.c.d()),ft(r,r.length-4,this.l)),this.ondata(r,n)},t.prototype.flush=function(t){bt.prototype.flush.call(this,t)},t}();_e.Gzip=Dt,_e.Compress=Dt;var Ct=function(){return function(t,n){st([X,_,function(){return[bt,Dt]}],this,mt.call(this,t,n),function(t){return new Dt(t)},8,1)}}();function Tt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X,_,function(){return[It]}],function(t){return et(It(t.data[0],t.data[1]))},2,r)}function It(t,n){n||(n={});var r=P(),e=t.length;r.p(t);var i=Y(t,n,dt(n),8),o=i.length;return lt(i,n),ft(i,o-8,r.d()),ft(i,o-4,e),i}_e.AsyncGzip=Ct,_e.AsyncCompress=Ct;var Ut=function(){function t(t,n){this.v=1,this.r=0,kt.call(this,t,n)}return t.prototype.push=function(t,r){for(;;){if(kt.prototype.e.call(this,t),this.r+=t.length,this.v){var e=this.p.subarray(this.v-1),i=e.length>3?pt(e):4;if(i>e.length){if(!r)return}else this.v>1&&this.onmember&&this.onmember(this.r-e.length);this.p=e.subarray(i),this.v=0}if(kt.prototype.c.call(this,0),!this.s.f||this.s.l)break;this.v=D(this.s.p)+9,this.s={i:0},this.o=new n(0),t=new n(0)}r&&kt.prototype.c.call(this,r)},t}();_e.Gunzip=Ut;var Ot=function(){return function(t,n){var r=this;st([W,tt,function(){return[kt,Ut]}],this,mt.call(this,t,n),function(t){var n=new Ut(t);return n.onmember=function(t){return postMessage(t)},n},9,0,function(t){return r.onmember&&r.onmember(t)})}}();function Ft(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W,tt,function(){return[qt]}],function(t){return et(qt(t.data[0],t.data[1]))},3,r)}function qt(t,r){var e=pt(t),i=t.length-e-8,o=vt(t);return(i<0||o>1032*i)&&I(6,"invalid gzip data"),U(t.subarray(e,-8),{i:2},r&&r.out||new n(o),r&&r.dictionary)}_e.AsyncGunzip=Ot;var Et=function(){function t(t,n){this.c=V(),this.v=1,bt.call(this,t,n)}return t.prototype.push=function(t,n){this.c.p(t),bt.prototype.push.call(this,t,n)},t.prototype.p=function(t,n){var r=Y(t,this.o,this.v&&(this.o.dictionary?6:2),n&&4,this.s);this.v&&(gt(r,this.o),this.v=0),n&&ft(r,r.length-4,this.c.d()),this.ondata(r,n)},t.prototype.flush=function(t){bt.prototype.flush.call(this,t)},t}();_e.Zlib=Et;var Zt=function(){return function(t,n){st([X,nt,function(){return[bt,Et]}],this,mt.call(this,t,n),function(t){return new Et(t)},10,1)}}();function jt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[X,nt,function(){return[Gt]}],function(t){return et(Gt(t.data[0],t.data[1]))},4,r)}function Gt(t,n){n||(n={});var r=V();r.p(t);var e=Y(t,n,n.dictionary?6:2,4);return gt(e,n),ft(e,e.length-4,r.d()),e}_e.AsyncZlib=Zt;var $t=function(){function t(t,n){kt.call(this,t,n),this.v=t&&t.dictionary?2:1}return t.prototype.push=function(t,n){if(kt.prototype.e.call(this,t),this.v){if(this.p.length<6&&!n)return;this.p=this.p.subarray(yt(this.p,this.v-1)),this.v=0}n&&(this.p.length<4&&I(6,"invalid zlib data"),this.p=this.p.subarray(0,-4)),kt.prototype.c.call(this,n)},t}();_e.Unzlib=$t;var Lt=function(){return function(t,n){st([W,rt,function(){return[kt,$t]}],this,mt.call(this,t,n),function(t){return new $t(t)},11,0)}}();function Bt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),ot(t,n,[W,rt,function(){return[Ht]}],function(t){return et(Ht(t.data[0],it(t.data[1])))},5,r)}function Ht(t,n){return U(t.subarray(yt(t,n&&n.dictionary),-4),{i:2},n&&n.out,n&&n.dictionary)}_e.AsyncUnzlib=Lt;var Nt=function(){function t(t,n){this.o=mt.call(this,t,n)||{},this.G=Ut,this.I=kt,this.Z=$t}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r){t.ondata(n,r)}},t.prototype.push=function(t,r){if(this.ondata||I(5),this.s)this.s.push(t,r);else{if(this.p&&this.p.length){var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length),this.p=e}else this.p=t;(this.p.length>2||r)&&(this.s=31==this.p[0]&&139==this.p[1]&&8==this.p[2]?new this.G(this.o):8!=(15&this.p[0])||this.p[0]>>4>7||(this.p[0]<<8|this.p[1])%31?new this.I(this.o):new this.Z(this.o),this.i(),this.s.push(this.p,r),this.p=null)}},t}();_e.Decompress=Nt;var Pt=function(){function t(t,n){Nt.call(this,t,n),this.queuedSize=0,this.G=Ot,this.I=Mt,this.Z=Lt}return t.prototype.i=function(){var t=this;this.s.ondata=function(n,r,e){t.ondata(n,r,e)},this.s.ondrain=function(n){t.queuedSize-=n,t.ondrain&&t.ondrain(n)}},t.prototype.push=function(t,n){this.queuedSize+=t.length,Nt.prototype.push.call(this,t,n)},t}();function Vt(t,n,r){return r||(r=n,n={}),"function"!=typeof r&&I(7),31==t[0]&&139==t[1]&&8==t[2]?Ft(t,n,r):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?St(t,n,r):Bt(t,n,r)}function Yt(t,n){return 31==t[0]&&139==t[1]&&8==t[2]?qt(t,n):8!=(15&t[0])||t[0]>>4>7||(t[0]<<8|t[1])%31?At(t,n):Ht(t,n)}_e.AsyncDecompress=Pt;var Jt=function(t,r,e,i){for(var o in t){var s=t[o],a=r+o,u=i;Array.isArray(s)&&(u=J(i,s[1]),s=s[0]),ArrayBuffer.isView(s)?e[a]=[s,u]:(e[a+="/"]=[new n(0),u],Jt(s,a,e,i))}},Kt="undefined"!=typeof TextEncoder&&new TextEncoder,Qt="undefined"!=typeof TextDecoder&&new TextDecoder,Rt=0;try{Qt.decode(B,{stream:!0}),Rt=1}catch(t){}var Wt=function(t){for(var n="",r=0;;){var e=t[r++],i=(e>127)+(e>223)+(e>239);if(r+i>t.length)return{s:n,r:C(t,r-1)};i?3==i?(e=((15&e)<<18|(63&t[r++])<<12|(63&t[r++])<<6|63&t[r++])-65536,n+=String.fromCharCode(55296|e>>10,56320|1023&e)):n+=String.fromCharCode(1&i?(31&e)<<6|63&t[r++]:(15&e)<<12|(63&t[r++])<<6|63&t[r++]):n+=String.fromCharCode(e)}},Xt=function(){function t(t){this.ondata=t,Rt?this.t=new TextDecoder:this.p=B}return t.prototype.push=function(t,r){if(this.ondata||I(5),r=!!r,this.t)return this.ondata(this.t.decode(t,{stream:!0}),r),void(r&&(this.t.decode().length&&I(8),this.t=null));this.p||I(4);var e=new n(this.p.length+t.length);e.set(this.p),e.set(t,this.p.length);var i=Wt(e),o=i.s,s=i.r;r?(s.length&&I(8),this.p=null):this.p=s,this.ondata(o,r)},t}();_e.DecodeUTF8=Xt;var _t=function(){function t(t){this.ondata=t,this.p=""}return t.prototype.push=function(t,n){if(this.ondata||I(5),this.d&&I(4),(t=this.p+t)&&!n){var r=t.length-(55296==(64512&t.charCodeAt(t.length-1)));this.p=t.slice(r),t=t.slice(0,r)}this.ondata(tn(t),this.d=n||!1)},t}();function tn(t,r){if(r){for(var e=new n(t.length),i=0;i<t.length;++i)e[i]=t.charCodeAt(i);return e}if(Kt)return Kt.encode(t);var o=t.length,s=new n(t.length+(t.length>>1)),a=0,u=function(t){s[a++]=t};for(i=0;i<o;++i){if(a+5>s.length){var h=new n(a+8+(o-i<<1));h.set(s),s=h}var f=t.charCodeAt(i);f<128||r?u(f):f<2048?(u(192|f>>6),u(128|63&f)):f>55295&&f<57344?(u(240|(f=65536+((1023&f)<<10)|1023&t.charCodeAt(++i))>>18),u(128|f>>12&63),u(128|f>>6&63),u(128|63&f)):(u(224|f>>12),u(128|f>>6&63),u(128|63&f))}return C(s,0,a)}function nn(t,n){if(n){for(var r="",e=0;e<t.length;e+=16384)r+=String.fromCharCode.apply(null,t.subarray(e,e+16384));return r}if(Qt)return Qt.decode(t);var i=Wt(t),o=i.s;return(r=i.r).length&&I(8),o}_e.EncodeUTF8=_t;var rn=function(t){return 1==t?3:t<6?2:9==t?1:0},en=function(t,n){return n+30+at(t,n+26)+at(t,n+28)},on=function(t,n,r){return n?nn(t):r?r(t):nn(t,!0)},sn=function(t){return new Date(1980+(t>>25),(t>>21&15)-1,t>>16&31,t>>11&31,t>>5&63,(31&t)<<1)},an=function(t,n,r){var e=at(t,n+28),i=at(t,n+30),o=on(t.subarray(n+46,n+46+e),2048&at(t,n+8),r),s=n+46+e,a=un(t,s,i,ut(t,n+20),ut(t,n+24),ut(t,n+42)),u=a[0],h=a[1],f=a[2];return[at(t,n+10),sn(ut(t,n+12)),u,h,o,s+i+at(t,n+32),ut(t,n+38),f]},un=function(t,n,r,e,i,o){var s=4294967295==e,a=4294967295==i,u=4294967295==o,h=n+r;if(s+a+u)for(;n+4<h;n+=4+at(t,n+2))if(1==at(t,n))return[s?ht(t,n+4+8*a):e,a?ht(t,n+4):i,u?ht(t,n+4+8*(a+s)):o,1];return[e,i,o,0]},hn=function(t){var n=0;if(t)for(var r in t)n+=t[r].length+4;return n>65535&&I(9),n},fn=function(t,n,r){return Math.max(t,n,r)>4294967295?r<0?20:28:0},cn=function(t,r,e,i,o,s,a,u){var h=i.length,f=u&&u.length,c=e.extra,l=e.size;c&&c[1]&&I(9),ft(t,r,a>=0?33639248:67324752),r+=4,a>=0&&(t[r++]=20,t[r++]=e.os),t[r]=20,r+=2,t[r++]=e.flag<<1|(s<0&&8),t[r++]=o&&8,t[r++]=e.compression,t[r++]=e.compression>>8;var p=new Date(null==e.mtime?Date.now():e.mtime),v=p.getFullYear()-1980;if((v<0||v>119)&&I(10),ft(t,r,v<<25|p.getMonth()+1<<21|p.getDate()<<16|p.getHours()<<11|p.getMinutes()<<5|p.getSeconds()>>1),r+=4,s>=0){var d=fn(l,s,a);if(d){var g=new n(d-4);c=J(c||{},{1:g}),ct(g,0,l),ct(g,8,s),a>=0&&(ct(g,16,a),a=4294967295),l=s=4294967295}ft(t,r,e.crc),ft(t,r+4,s),ft(t,r+8,l)}for(var y in ft(t,r+12,h),ft(t,r+14,hn(c)),r+=16,a>=0&&(ft(t,r,f),ft(t,r+6,e.attrs),ft(t,r+10,a),r+=14),t.set(i,r),r+=h,c){var m=c[y],b=m.length;ft(t,r,+y),ft(t,r+2,b),t.set(m,r+4),r+=4+b}return f&&(t.set(u,r),r+=f),r},ln=function(t,n){return t>65535||n>4294967295?98:22},pn=function(t,n,r,e,i,o){(e>65535||o>4294967295)&&(ft(t,n,101075792),t[n+4]=44,t[n+12]=t[n+14]=45,ct(t,n+24,e),ct(t,n+32,e),ct(t,n+40,i),ct(t,n+48,o),ft(t,n+56,117853008),ct(t,n+64,n+r),t[n+72]=1,e=65535,i=o=4294967295,n+=76),ft(t,n,101010256),ft(t,n+8,e),ft(t,n+10,e),ft(t,n+12,i),ft(t,n+16,o)},vn=function(){function t(t){this.filename=t,this.c=P(),this.size=0,this.compression=0}return t.prototype.process=function(t,n){this.ondata(null,t,n)},t.prototype.push=function(t,n){this.ondata||I(5),this.c.p(t),this.size+=t.length,n&&(this.crc=this.c.d()),this.process(t,n||!1)},t}();_e.ZipPassThrough=vn;var dn=function(){function t(t,n){var r=this;n||(n={}),vn.call(this,t),this.d=new bt(n,function(t,n){r.ondata(null,t,n)}),this.compression=8,this.flag=rn(n.level)}return t.prototype.process=function(t,n){try{this.d.push(t,n)}catch(t){this.ondata(t,null,null)}},t.prototype.push=function(t,n){vn.prototype.push.call(this,t,n)},t}();_e.ZipDeflate=dn;var gn=function(){function t(t,n){var r=this;n||(n={}),vn.call(this,t),this.d=new wt(n,function(t,n,e){r.ondata(t,n,e)}),this.compression=8,this.flag=rn(n.level),this.terminate=this.d.terminate}return t.prototype.process=function(t,n){this.d.push(t,n)},t.prototype.push=function(t,n){vn.prototype.push.call(this,t,n)},t}();_e.AsyncZipDeflate=gn;var yn=function(){function t(t){this.ondata=t,this.u=[],this.d=1}return t.prototype.add=function(t){var r=this;this.ondata||I(5);try{2&this.d&&I(4+8*(1&this.d));var e=tn(t.filename),i=e.length,o=t.comment,s=o&&tn(o),a=s?s.length:0,u=i!=t.filename.length||s&&o.length!=a,h=i+hn(t.extra)+30;i>65535&&I(11),a>65535&&I(15);var f=new n(h);cn(f,0,t,e,u,-1,-1);var c=[f],l=function(){for(var t=0,n=c;t<n.length;t++)r.ondata(null,n[t],!1);c=[]},p=this.d;this.d=0;var v=this.u.length,d=J(t,{f:e,u:u,o:s,t:function(){t.terminate&&t.terminate()},r:function(){if(l(),p){var t=r.u[v+1];t?Mn(t.r):r.d=1}p=1}}),g=0;t.ondata=function(e,i,o){if(e)r.ondata(e,i,o),r.terminate();else if(g+=i.length,c.push(i),o){var s=Math.max(g,t.size)>4294967295,a=new n(s?24:16);ft(a,0,134695760),ft(a,4,t.crc),ct(a,8,g),ct(a,s?16:12,t.size),c.push(a),d.c=g,d.b=h+g+a.length,d.crc=t.crc,d.size=t.size,p&&d.r(),p=1}else p&&l()},this.u.push(d)}catch(t){this.ondata(t,null,null)}},t.prototype.end=function(){var t=this;2&this.d?this.ondata(I(4+8*(1&this.d),0,1),null,null):(this.d?this.e():this.u.push({r:function(){1&t.d&&(t.u.splice(-1,1),t.e())},t:function(){}}),this.d=3)},t.prototype.e=function(){for(var t=0,r=0,e=0,i=0,o=0,s=this.u;o<s.length;o++)e+=46+(f=s[o]).f.length+hn(f.extra)+fn(f.size,f.c,i)+(f.o?f.o.length:0),i+=f.b;for(var a=new n(e+ln(this.u.length,i)),u=0,h=this.u;u<h.length;u++){var f;t=cn(a,t,f=h[u],f.f,f.u,f.c,r,f.o),r+=f.b}pn(a,t,i,this.u.length,e,r),this.ondata(null,a,!0),this.d=2},t.prototype.terminate=function(){for(var t=0,n=this.u;t<n.length;t++)n[t].t();this.d=2},t}();function mn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=Object.create(null);Jt(t,"",i,r);var o=Object.keys(i),s=o.length,a=0,u=0,h=s,f=Array(s),c=[],l=function(){for(var t=0;t<c.length;++t)c[t]()},p=function(t,n){Mn(function(){e(t,n)})};Mn(function(){p=e});var v=function(){for(var t=new n(u+ln(h,a)),r=a,e=u-a,i=0;i<h;++i){var o=f[i];try{t.set(o.c,cn(t,o.o,o,o.f,o.u,o.c.length,-1)),a=cn(t,a,o,o.f,o.u,o.c.length,o.o,o.m)}catch(t){return p(t,null)}}pn(t,a,0,f.length,e,r),p(null,t)};s||v();for(var d,g=function(t){var n=o[t],r=i[n],e=r[0],g=r[1],y=P(),m=e.length;y.p(e);var b,w=tn(n),x=w.length,z=g.comment,k=z&&tn(z),M=k?k.length:0,S=0==g.level?0:8,A=function(r,e){if(r)t=h,l(),p(r,null);else{var i=e.length;f[t]=J(g,{size:m,crc:y.d(),c:e,f:w,m:k,u:x!=n.length||k&&z.length!=M,o:a,compression:S});var o=30+x+b+fn(m,i,-1)+i;u+=o+46+x+b+fn(m,i,a)+M,a+=o,--s||v()}};try{b=hn(g.extra),x>65535&&I(11),M>65535&&I(15),S?m<16e4?Mn(function(){try{A(null,zt(e,g))}catch(t){A(t,null)}}):c.push(xt(e,g,A)):A(null,e)}catch(t){A(t,null)}d=t},y=0;y<h;++y)g(y),y=d;return l}function bn(t,r){r||(r={});var e=Object.create(null),i=[];Jt(t,"",e,r);var o=0,s=0;for(var a in e){var u=e[a],h=u[0],f=u[1],c=0==f.level?0:8,l=(S=tn(a)).length,p=f.comment,v=p&&tn(p),d=v?v.length:0,g=hn(f.extra);l>65535&&I(11),d>65535&&I(15);var y=c?zt(h,f):h,m=y.length,b=P();b.p(h),i.push(J(f,{size:h.length,crc:b.d(),c:y,f:S,m:v,u:l!=a.length||v&&p.length!=d,o:o,compression:c}));var w=30+l+g+fn(h.length,m,-1)+m;s+=w+46+l+g+fn(h.length,m,o)+d,o+=w}for(var x=new n(s+ln(i.length,o)),z=o,k=s-o,M=0;M<i.length;++M){var S;x.set((S=i[M]).c,cn(x,S.o,S,S.f,S.u,S.c.length,-1)),o=cn(x,o,S,S.f,S.u,S.c.length,S.o,S.m)}return pn(x,o,0,i.length,k,z),x}_e.Zip=yn;var wn=function(){function t(){}return t.prototype.push=function(t,n){this.ondata(null,t,n)},t.compression=0,t}();_e.UnzipPassThrough=wn;var xn=function(){function t(){var t=this;this.i=new kt(function(n,r){t.ondata(null,n,r)})}return t.prototype.push=function(t,n){try{this.i.push(t,n)}catch(t){this.ondata(t,null,null)}},t.compression=8,t}();_e.UnzipInflate=xn;var zn=function(){function t(t,n){var r=this;n<32e4?this.i=new kt(function(t,n){r.ondata(null,t,n)}):(this.i=new Mt(function(t,n,e){r.ondata(t,n,e)}),this.terminate=this.i.terminate)}return t.prototype.push=function(t,n){this.i.terminate&&(t=C(t,0));try{this.i.push(t,n)}catch(t){this.ondata(t,null,null)}},t.compression=8,t}();_e.AsyncUnzipInflate=zn;var kn=function(){function t(t){this.onfile=t,this.k=[[]],this.o={0:wn},this.c=0,this.p=B}return t.prototype.push=function(t,r){var e=this;for(this.onfile||I(5),this.p||I(4);;)if(this.c>0){var i=Math.min(this.c,t.length),o=t.subarray(0,i);if(this.c-=i,this.d?this.d.push(o,!this.c):this.k[0].push(o),!(t=t.subarray(i)).length)break}else{var s=0,a=0,u=void 0,h=void 0;this.p.length?t.length?((h=new n(this.p.length+t.length)).set(this.p),h.set(t,this.p.length)):h=this.p:h=t;for(var f=h.length,c=this.c,l=c&&this.d,p=function(){var t=ut(h,a);if(67324752==t){s=1,u=a,v.d=null,v.c=0;var n=at(h,a+6),r=at(h,a+8),i=2048&n,o=8&n,l=at(h,a+26),p=at(h,a+28);if(f>a+30+l+p){var d=[];v.k[1]=v.k[0],v.k[0]=d,s=2;var g,y=sn(ut(h,a+10)),m=ut(h,a+18),b=ut(h,a+22),w=on(h.subarray(a+30,a+=30+l),i,v.filenameDecoder),x=un(h,a,p,m,b,0),z=x[0],k=x[1];o&&(z=-1-x[3]),a+=p,v.c=z;var M={name:w,compression:r,mtime:y,start:function(){if(M.ondata||I(5),z){var t=e.o[r];t||M.ondata(I(14,"unknown compression type "+r,1),null,null),(g=z<0?new t(w):new t(w,z,k)).ondata=function(t,n,r){M.ondata(t,n,r)};for(var n=0,i=d;n<i.length;n++)g.push(i[n],!1);e.k[0]==d&&e.c?e.d=g:g.push(B,!0)}else M.ondata(null,B,!0)},terminate:function(){g&&g.terminate&&g.terminate()}};z>=0&&(M.size=z,M.originalSize=k),v.onfile(M)}return"break"}if(c){if(134695760==t)return u=a+=12+(-2==c&&8),s=3,v.c=0,"break";if(33639248==t)return u=a,s=3,v.c=0,"break"}},v=this;a<f-4&&"break"!==p();++a);if(this.p=B,c<0){var d=h.subarray(0,s?u-12-(-2==c&&8)-(134695760==ut(h,u-16)&&4):a);l?l.push(d,!!s):this.k[+(2==s)].push(d)}if(t=h.subarray(a),s<2){this.p=t;break}}r&&(this.c&&I(13),this.p=null)},t.prototype.register=function(t){this.o[t.compression]=t},t}();_e.Unzip=kn;var Mn="function"==typeof queueMicrotask?queueMicrotask:"function"==typeof setTimeout?setTimeout:function(t){t()};function Sn(t,r,e){e||(e=r,r={}),"function"!=typeof e&&I(7);var i=[],o=function(){for(var t=0;t<i.length;++t)i[t]()},s=Object.create(null),a=function(t,n){Mn(function(){e(t,n)})};Mn(function(){a=e});for(var u=t.length,h=u-22;101010256!=ut(t,h);--h)if(h<0||u-h>65558)return a(I(13,0,1),null),o;var f=at(t,h+8),c=ut(t,h+16);if(117853008==ut(t,h-20)){var l=ht(t,h-12);101075792==ut(t,l)&&(f=ut(t,l+32),c=ht(t,l+48))}if(f)for(var p,v=f,d=r&&r.filter,g=r&&r.filenameDecoder,y=function(r){var e,h=function(t,n){t?(r=v,o(),a(t,null)):(n&&(s[e]=n),--f||a(null,s))};try{var l=an(t,c,g),y=l[0],m=l[1],b=l[2],w=l[3],x=l[4],z=l[5],k=l[6],M=en(t,l[7]);e=x,((c=z)>u||M+b>u||8==y&&w>1032*b)&&I(13),!d||d({name:e,compression:y,mtime:m,attrs:k,size:b,originalSize:w})?y?8==y?w<524288||b>.8*w?Mn(function(){try{h(null,At(t.subarray(M,M+b),{out:new n(w)}))}catch(t){h(t,null)}}):i.push(St(C(t,M,M+b),{size:w,consume:!0},h)):I(14,"unknown compression type "+y):h(null,C(t,M,M+b)):h(null,null)}catch(t){h(t,null)}p=r},m=0;m<v;++m)y(m),m=p;else a(null,s);return o}function An(t,r){for(var e=Object.create(null),i=t.length,o=i-22;101010256!=ut(t,o);--o)(o<0||i-o>65558)&&I(13);var s=at(t,o+8),a=ut(t,o+16);if(117853008==ut(t,o-20)){var u=ht(t,o-12);101075792==ut(t,u)&&(s=ut(t,u+32),a=ht(t,u+48))}if(!s)return e;for(var h=r&&r.filter,f=r&&r.filenameDecoder,c=0;c<s;++c){var l=an(t,a,f),p=l[0],v=l[1],d=l[2],g=l[3],y=l[4],m=l[5],b=l[6],w=en(t,l[7]);((a=m)>i||w+d>i||8==p&&g>1032*d)&&I(13),h&&!h({name:y,compression:p,mtime:v,attrs:b,size:d,originalSize:g})||(p?8==p?e[y]=At(t.subarray(w,w+d),{out:new n(g)}):I(14,"unknown compression type "+p):e[y]=C(t,w,w+d))}return e}return _e});
+;(()=>{'use strict';
+// PNG lesen und schreiben, ohne Umweg über ein Canvas: das würde halbdurchsichtige Pixel verändern.
+const CH = { 0: 1, 2: 3, 4: 2, 6: 4 };
+const CRC = Uint32Array.from({ length: 256 }, (_, i) => { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc32 = (b, a, e) => { let c = -1; for (let i = a; i < e; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+
+/** '' wenn das PNG vollständig ist (alle Prüfsummen, IEND am Ende), sonst der Grund */
+function checkPng(b) {
+  if (SIG.some((x, i) => b[i] !== x)) return 'kein PNG';
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  for (let o = 8; o + 12 <= b.length;) {
+    const n = v.getUint32(o), e = o + 12 + n;
+    if (e > b.length) return 'PNG abgeschnitten';
+    if (crc32(b, o + 4, e - 4) !== v.getUint32(e - 4)) return 'PNG-Prüfsumme falsch';
+    if (v.getUint32(o + 4) === 0x49454e44) return e === b.length ? '' : 'Daten hinter dem PNG-Ende';
+    o = e;
+  }
+  return 'PNG-Ende (IEND) fehlt';
+}
+/** Länge des PNG ab Stelle at, 0 wenn dort keins liegt */
+function pngLength(b, at) {
+  if (SIG.some((x, i) => b[at + i] !== x)) return 0;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  for (let o = at + 8; o + 12 <= b.length;) { const e = o + 12 + v.getUint32(o); if (e > b.length) return 0; if (v.getUint32(o + 4) === 0x49454e44) return e - at; o = e; }
+  return 0;
+}
+function pngInfo(b) { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); return { w: v.getUint32(16), h: v.getUint32(20), depth: b[24], ct: b[25], lace: b[28] }; }
+
+/** {w, h, ct, px (RGBA, Werte wie gespeichert)} oder null, wenn der Typ hier nicht gelesen wird */
+function readPng(b) {
+  const { w, h, depth, ct, lace } = pngInfo(b), n = CH[ct];
+  if (depth !== 8 || !n || lace) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), parts = [];
+  for (let o = 8; o + 12 <= b.length;) { const L = v.getUint32(o), t = v.getUint32(o + 4); if (t === 0x49444154) parts.push(b.subarray(o + 8, o + 8 + L)); if (t === 0x74524e53) return null; o += 12 + L; }
+  const z = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let at = 0; for (const p of parts) { z.set(p, at); at += p.length; }
+  const raw = fflate.unzlibSync(z, { out: new Uint8Array((w * n + 1) * h) }), px = new Uint8Array(w * h * 4), S = w * n;
+  let prev = new Uint8Array(S), cur = new Uint8Array(S);
+  for (let y = 0, r = 0; y < h; y++) {
+    const f = raw[r++];
+    for (let i = 0; i < S; i++) {
+      const a = i >= n ? cur[i - n] : 0, u = prev[i], c = i >= n ? prev[i - n] : 0;
+      let p = 0;
+      if (f === 1) p = a; else if (f === 2) p = u; else if (f === 3) p = (a + u) >> 1;
+      else if (f === 4) { const q = a + u - c, pa = Math.abs(q - a), pb = Math.abs(q - u), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? u : c; }
+      cur[i] = raw[r++] + p;
+    }
+    for (let x = 0, d = y * w * 4, s = 0; x < w; x++, d += 4, s += n) {
+      if (n < 3) { px[d] = px[d + 1] = px[d + 2] = cur[s]; px[d + 3] = n === 2 ? cur[s + 1] : 255; } else { px[d] = cur[s]; px[d + 1] = cur[s + 1]; px[d + 2] = cur[s + 2]; px[d + 3] = n === 4 ? cur[s + 3] : 255; }
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return { w, h, ct, px };
+}
+/** RGBA -> PNG im Farbtyp ct (0 grau, 2 RGB, 4 grau+Alpha, 6 RGBA), stark komprimiert */
+function writePng(w, h, px, ct) {
+  const n = CH[ct], S = w * n, src = new Uint8Array(S * h);
+  for (let i = 0, d = 0; i < w * h; i++) {
+    const s = 4 * i;
+    if (n < 3) { src[d++] = px[s]; if (n === 2) src[d++] = px[s + 3]; } else { src[d++] = px[s]; src[d++] = px[s + 1]; src[d++] = px[s + 2]; if (n === 4) src[d++] = px[s + 3]; }
+  }
+  const make = (mode) => {
+    const out = new Uint8Array((S + 1) * h), best = new Uint8Array(S), t = new Uint8Array(S);
+    for (let y = 0; y < h; y++) {
+      const o = y * S; let min = Infinity, bf = 0;
+      for (const f of mode === 'auto' ? [0, 1, 2, 3, 4] : [mode]) {
+        let sum = 0;
+        for (let i = 0; i < S; i++) {
+          const x = src[o + i], a = i >= n ? src[o + i - n] : 0, u = y ? src[o + i - S] : 0, c = y && i >= n ? src[o + i - S - n] : 0;
+          let p = 0;
+          if (f === 1) p = a; else if (f === 2) p = u; else if (f === 3) p = (a + u) >> 1;
+          else if (f === 4) { const q = a + u - c, pa = Math.abs(q - a), pb = Math.abs(q - u), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? u : c; }
+          t[i] = x - p; sum += t[i] < 128 ? t[i] : 256 - t[i];
+        }
+        if (sum < min) { min = sum; bf = f; best.set(t); }
+      }
+      out[y * (S + 1)] = bf; out.set(best, y * (S + 1) + 1);
+    }
+    return fflate.zlibSync(out, { level: 9, mem: 12 });
+  };
+  const z = (w * h > 600000 ? ['auto', 4] : ['auto', 0, 1, 2, 3, 4]).map(make).reduce((a, b) => (b.length < a.length ? b : a));
+  const out = new Uint8Array(8 + 25 + 12 + z.length + 12), v = new DataView(out.buffer);
+  out.set(SIG);
+  let o = 8;
+  const chunk = (type, data) => { v.setUint32(o, data.length); for (let i = 0; i < 4; i++) out[o + 4 + i] = type.charCodeAt(i); out.set(data, o + 8); v.setUint32(o + 8 + data.length, crc32(out, o + 4, o + 8 + data.length)); o += 12 + data.length; };
+  const hd = new Uint8Array(13), hv = new DataView(hd.buffer); hv.setUint32(0, w); hv.setUint32(4, h); hd[8] = 8; hd[9] = ct;
+  chunk('IHDR', hd); chunk('IDAT', z); chunk('IEND', new Uint8Array(0));
+  return out;
+}
+/** Overlays sind mit eingerechnetem Alpha gespeichert (Farbe <= Alpha). Ausnahme: reine Datenkanäle. */
+function isPremultiplied(px) { for (let i = 0; i < px.length; i += 4) if (px[i] > px[i + 3] || px[i + 1] > px[i + 3] || px[i + 2] > px[i + 3]) return false; return true; }
+function premultiply(px) { const o = new Uint8Array(px); for (let i = 0; i < o.length; i += 4) { const a = o[i + 3]; for (let c = 0; c < 3; c++) o[i + c] = Math.round((o[i + c] * a) / 255); } return o; }
+function unpremultiply(px) { const o = new Uint8Array(px); for (let i = 0; i < o.length; i += 4) { const a = o[i + 3]; if (a) for (let c = 0; c < 3; c++) o[i + c] = Math.min(255, Math.round((o[i + c] * 255) / a)); } return o; }
+
+// Leser und Schreiber für Kanzi-.kzb (MIB2 High, CARMENU).
+// Aufbau: Kopf und Verzeichnis big-endian, Nutzdaten little-endian.
+//   0x04 Gesamtlänge · 0x2c Datenbeginn · 0x30 Zahl der Verweise · 0x34 Verzeichnisende · 0x3c Zahl der Hauptordner
+//   Ordner:  u32 Länge, Name, u32 Zahl der Unterordner, Unterordner…, u32 Zahl der Dateien, Dateien…
+//   Datei:   u32 Offset, u32 Größe, u32 Typ, u32 Flags, Name        (der Datensatz steht VOR dem Namen)
+//   Danach Dateien im Wurzelordner und die Namen der eingebauten Eigenschaften.
+//   Block:   u32 n, n Bytes Tabelle, dann "Größe" Bytes Inhalt
+//   Verweise in den Daten sind 1-basierte Nummern: erst alle Dateien, dann die Eigenschaftsnamen.
+const T_IMAGE = 10, T_LAYER = 180, T_NODE = new Set([110, 120, 130, 140, 190]);
+const latin1 = (b, a, e) => { let s = ''; for (let i = a; i < e; i++) s += String.fromCharCode(b[i]); return s; };
+
+class Kzb {
+  constructor(bytes, name = '') {
+    this.b = bytes; this.name = name;
+    const dv = this.dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 64 || latin1(bytes, 0, 4) !== '.KZB') throw new Error('Das ist keine Kanzi-kzb-Datei.');
+    this.files = [];
+    const u = (p) => dv.getUint32(p);
+    const str = (p) => { const n = dv.getUint16(p), q = p + 2 + n; if (q > bytes.length) throw new Error('Verzeichnis beschädigt.'); return [latin1(bytes, p + 2, q), q + ((4 - (q % 4)) % 4)]; };
+    const file = (p, base) => {
+      const f = { off: u(p), size: u(p + 4), type: u(p + 8), entry: p };
+      const [n, q] = str(p + 16);
+      f.path = base + '/' + n; this.files.push(f);
+      return q;
+    };
+    const folder = (p, base, depth) => {
+      if (depth > 40) throw new Error('Verzeichnis beschädigt.');
+      let nm; [nm, p] = str(p + 4);
+      const path = base + '/' + nm;
+      let n = u(p); p += 4; while (n--) p = folder(p, path, depth + 1);
+      n = u(p); p += 4; while (n--) p = file(p, path);
+      return p;
+    };
+    let p = 0x40;
+    for (let n = u(0x3c); n--;) p = folder(p, '', 0);
+    let n = u(p); p += 4; while (n--) p = file(p, '');
+    n = u(p); p += 4;
+    const names = [];
+    while (n--) { let s; [s, p] = str(p); names.push(s); }
+    if (this.files.length + names.length !== u(0x30)) throw new Error('Unbekannter kzb-Aufbau: Die Zahl der Einträge passt nicht.');
+    this.dirEnd = p;
+    this.ref = [null, ...this.files.map((f) => f.path), ...names.map((s) => '/' + s)];
+    this.by = new Map(this.files.map((f) => [f.path, f]));
+    this.isProp = new Map();
+    this.ref.forEach((s, i) => { if (s && s.startsWith('/PropertyTypeLibrary/')) this.isProp.set(i, s.slice(21)); });
+    const order = [...this.files].sort((a, b) => a.off - b.off);
+    order.forEach((f, i) => {
+      f.at = f.off + 4 + dv.getUint32(f.off, true);
+      f.room = (i + 1 < order.length ? order[i + 1].off : bytes.length) - f.at;
+      // Ältere Werkzeuge haben Bilder mit zu großer Längenangabe eingetragen: echte PNG-Länge nehmen
+      if (f.type === T_IMAGE) { const n = pngLength(bytes, f.at); if (n && n !== f.size) { f.wrong = f.size; f.size = n; } }
+      if (f.at + f.size > bytes.length) throw new Error('Block außerhalb der Datei: ' + f.path);
+    });
+    this.cache = new Map();
+  }
+  has(p) { return this.by.has(p); }
+  file(p) { const f = this.by.get(p); if (!f) throw new Error('Nicht in der kzb: ' + p); return f; }
+  body(p) { const f = this.file(p); return this.b.subarray(f.at, f.at + f.size); }
+  view(p) { const f = this.file(p); return new DataView(this.b.buffer, this.b.byteOffset + f.at, f.size); }
+
+  /** Eigenschaften eines Blocks: Name -> {at (Dateioffset der Werte), n, u32(i), f32(i)}; je Name der erste Treffer */
+  props(path) {
+    if (this.cache.has(path)) return this.cache.get(path);
+    const f = this.file(path), dv = this.dv, end = f.at + f.size, out = new Map();
+    for (let o = f.at; o + 16 <= end;) {
+      const L = dv.getUint32(o, true);
+      if (L > 16 && L <= 160 && o + L <= end && dv.getUint32(o + 8, true) <= 8 && dv.getUint32(o + 12, true) === 0) {
+        const nm = this.isProp.get(dv.getUint32(o + 4, true));
+        if (nm) { if (!out.has(nm)) out.set(nm, { at: o + 16, n: (L - 16) >> 2 }); o += L; continue; }
+      }
+      o++;
+    }
+    this.cache.set(path, out);
+    return out;
+  }
+  floats(path, name) { const r = this.props(path).get(name); return r ? Array.from({ length: r.n }, (_, i) => this.dv.getFloat32(r.at + 4 * i, true)) : null; }
+  uint(path, name) { const r = this.props(path).get(name); return r ? this.dv.getUint32(r.at, true) : 0; }
+  link(path, name) { return this.ref[this.uint(path, name)] || null; }
+  /** räumliche Lage: Skalierung, Drehung (Grad), Verschiebung */
+  srt(path) { const t = this.floats(path, 'Transformation'); return t ? { s: t.slice(1, 4), r: t.slice(4, 7), t: t.slice(7, 10) } : { s: [1, 1, 1], r: [0, 0, 0], t: [0, 0, 0] }; }
+  /** Zeichenketten eines Blocks (Länge u16 + Text) */
+  strings(path) {
+    const b = this.body(path), v = this.view(path), out = [];
+    for (let o = 0; o + 2 < b.length; o++) {
+      const n = v.getUint16(o, true);
+      if (n < 2 || n > 90 || o + 2 + n > b.length) continue;
+      let ok = true;
+      for (let i = o + 2; i < o + 2 + n; i++) if (b[i] < 32 || b[i] > 126) { ok = false; break; }
+      if (ok) { out.push(latin1(b, o + 2, o + 2 + n)); o += 1 + n; }
+    }
+    return out;
+  }
+  /** Bild hinter einer Textur (letzter Verweis), Würfeltextur: sechs Bilder +y -y +z -z -x +x */
+  images(tex) {
+    if (!tex || !this.has(tex)) return [];
+    const v = this.view(tex), n = v.byteLength, cube = n >= 44;
+    const at = cube ? [20, 24, 28, 32, 36, 40] : [n - 4];
+    return at.map((o) => this.ref[v.getUint32(o, true)]).filter((p) => p && this.has(p) && this.file(p).type === T_IMAGE);
+  }
+  /** Animationsclip: Knoten -> {tx,ty,tz,rx,ry,rz,att}, bei Bewegungen der letzte Schlüssel */
+  clip(path) {
+    const KEY = { 0: 'tx', 1: 'ty', 2: 'tz', 6: 'rz', 7: 'ry', 8: 'rx', 14: 'att' };
+    const v = this.view(path), out = {}, n = v.getUint32(12, true);
+    for (let i = 0; i < n; i++) {
+      const data = this.ref[v.getUint32(16 + 4 * i, true)];
+      if (!data || !this.has(data)) continue;
+      const b = this.body(data), d = this.view(data);
+      let q = 2 + d.getUint16(0, true); const prop = latin1(b, 2, q); q += (4 - (q % 4)) % 4;
+      const e = q + 2 + d.getUint16(q, true), node = latin1(b, q + 2, e).split('/').pop(); q = e + ((4 - (e % 4)) % 4);
+      const last = q + 8 + 12 * (d.getUint32(q + 4, true) - 1);
+      if (last < q + 8 || last + 12 > b.length) continue;
+      const k = KEY[d.getUint32(q, true)];
+      if (k && (prop === 'Transformation' || prop === 'PointLightAttenuation')) (out[node] ||= {})[k] = d.getFloat32(last + 8, true);
+    }
+    return out;
+  }
+  mesh(path) {
+    const v = this.view(path), b = this.body(path), n = v.getUint32(4, true);
+    let o = 8, stride = 0; const attrs = [];
+    if (n < 1 || n > 12) throw new Error('Mesh nicht verstanden: ' + path);
+    for (let i = 0; i < n; i++) {
+      o += 2 + v.getUint16(o, true); o += (4 - (o % 4)) % 4;
+      const a = { sem: v.getUint32(o, true), type: v.getUint32(o + 4, true), n: v.getUint32(o + 8, true), at: stride };
+      if (a.type !== 6) throw new Error('Mesh mit unbekanntem Zahlenformat: ' + path);
+      stride += 2 * a.n; attrs.push(a); o += 12;
+    }
+    const count = v.getUint32(o, true), base = o + 4, data = new Float32Array(count * 8);
+    const pick = (s) => attrs.find((a) => a.sem === s), put = (a, k, at) => {
+      if (a) for (let i = 0; i < count; i++) for (let c = 0; c < Math.min(k, a.n); c++) data[8 * i + at + c] = half(v.getUint16(base + i * stride + a.at + 2 * c, true));
+    };
+    put(pick(0), 3, 0); put(pick(1), 3, 3); put(pick(3), 2, 6);
+    o = base + count * stride;
+    const parts = [];
+    for (let k = v.getUint32(o, true), i = (o += 4, 0); i < k; i++) {
+      const mat = this.ref[v.getUint32(o, true)], c = v.getUint32(o + 4, true), w = v.getUint32(o + 8, true); o += 12;
+      if (o + c * w > b.length) throw new Error('Mesh läuft über seinen Block hinaus: ' + path);
+      const idx = new Uint32Array(c);
+      for (let j = 0; j < c; j++) idx[j] = w === 2 ? v.getUint16(o + 2 * j, true) : v.getUint32(o + 4 * j, true);
+      parts.push({ mat, idx }); o += c * w; o += (4 - (o % 4)) % 4;
+    }
+    return { data, count, parts };
+  }
+
+  /**
+   * Neue Datei bauen. images: Map Pfad -> PNG (Uint8Array), values: Map "Pfad|Eigenschaft" -> Zahlen.
+   * Bilder kommen an ihren alten Platz; nur was nicht passt, wird ans Dateiende gehängt.
+   */
+  build(images, values) {
+    const log = [], tail = [];
+    let len = this.b.length;
+    const todo = [];
+    for (const [path, png] of images) {
+      if (!this.has(path)) continue;
+      const why = checkPng(png);
+      if (why) throw new Error(path.split('/').pop() + ': ' + why);
+      const f = this.file(path), fits = png.length <= f.room;
+      if (!fits) { len += (4 - (len % 4)) % 4; todo.push({ f, png, off: len }); len += 4 + png.length; } else todo.push({ f, png });
+      log.push({ path, bytes: png.length, before: f.size, how: fits ? 'ersetzt' : 'angehängt' });
+    }
+    const out = new Uint8Array(len), dv = new DataView(out.buffer);
+    out.set(this.b);
+    for (const { f, png, off } of todo) {
+      if (off === undefined) { out.fill(0, f.at, f.at + Math.min(f.room, Math.max(f.size, png.length))); out.set(png, f.at); } else { dv.setUint32(off, 0); out.set(png, off + 4); dv.setUint32(f.entry, off); }
+      dv.setUint32(f.entry + 4, png.length);
+    }
+    for (const [key, v] of values) {
+      const [path, name] = key.split('|'), r = this.has(path) && this.props(path).get(name);
+      if (!r) continue;
+      v.forEach((x, i) => { if (i < r.n) dv.setFloat32(r.at + 4 * i, x, true); });
+      log.push({ path, value: name, how: 'Wert geändert' });
+    }
+    for (const f of this.files) if (f.wrong && !images.has(f.path)) { dv.setUint32(f.entry + 4, f.size); log.push({ path: f.path, how: 'Länge korrigiert' }); }
+    dv.setUint32(4, len);
+    // Gegenprobe: neu einlesen, alles Unberührte muss bytegleich sein, jedes PNG vollständig
+    const back = new Kzb(out, this.name), touched = new Set([...images.keys()]), vals = new Set([...values.keys()].map((k) => k.split('|')[0]));
+    for (const f of back.files) {
+      if (f.type === T_IMAGE) { const w = checkPng(back.body(f.path)); if (w && !checkPng(this.body(f.path))) throw new Error('Gegenprobe: ' + f.path + ': ' + w); }
+      if (touched.has(f.path) || vals.has(f.path)) continue;
+      const a = back.body(f.path), b = this.body(f.path);
+      if (a.length !== b.length) throw new Error('Gegenprobe fehlgeschlagen: ' + f.path);
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) throw new Error('Gegenprobe fehlgeschlagen: ' + f.path);
+    }
+    return { bytes: out, log, cksum: cksum(out), grown: len - this.b.length };
+  }
+}
+
+function half(h) {
+  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023;
+  return e === 0 ? s * f * 2 ** -24 : e === 31 ? 0 : s * (1 + f / 1024) * 2 ** (e - 15);
+}
+/** Prüfsumme wie der Befehl cksum auf der Unit */
+function cksum(b) {
+  const T = cksum.t ||= Uint32Array.from({ length: 256 }, (_, i) => { let c = i << 24; for (let k = 0; k < 8; k++) c = c & 0x80000000 ? (c << 1) ^ 0x04c11db7 : c << 1; return c; });
+  let c = 0;
+  for (let i = 0; i < b.length; i++) c = (c << 8) ^ T[((c >>> 24) ^ b[i]) & 255];
+  for (let n = b.length; n; n = Math.floor(n / 256)) c = (c << 8) ^ T[((c >>> 24) ^ n) & 255];
+  return ~c >>> 0;
+}
+
+// Zeichnet die Fahrzeugmenüs so, wie die HMI es tut: 3D-Modell, Licht, Kamera, Texturen, Overlays und
+// ihre Plätze kommen alle aus der geladenen kzb. Die Shader sind den Quelltexten in der kzb nachgebaut.
+const rad = Math.PI / 180;
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[4 * c + r] += a[4 * k + r] * b[4 * c + k]; return o; };
+/** Lage (Verschiebung · Rz · Ry · Rx · Skalierung) als 4x4, spaltenweise */
+function matrix({ s = [1, 1, 1], r = [0, 0, 0], t = [0, 0, 0] }) {
+  const [x, y, z] = r.map((a) => a * rad), [cx, cy, cz] = [x, y, z].map(Math.cos), [sx, sy, sz] = [x, y, z].map(Math.sin);
+  return new Float32Array([cz * cy * s[0], sz * cy * s[0], -sy * s[0], 0,
+    (cz * sy * sx - sz * cx) * s[1], (sz * sy * sx + cz * cx) * s[1], cy * sx * s[1], 0,
+    (cz * sy * cx + sz * sx) * s[2], (sz * sy * cx - cz * sx) * s[2], cy * cx * s[2], 0, t[0], t[1], t[2], 1]);
+}
+const point = (m, p) => [0, 1, 2].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
+function rigidInverse(m) {
+  const o = new Float32Array(16); o[15] = 1;
+  for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[4 * c + r] = m[4 * r + c]; o[12 + r] = -(m[4 * r] * m[12] + m[4 * r + 1] * m[13] + m[4 * r + 2] * m[14]); }
+  return o;
+}
+function frustum(l, r, b, t, n, f) { return new Float32Array([2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]); }
+
+const LABELS = {
+  '0_Default_Position': 'Startseite', Aussenbeleuchtung: 'Außenbeleuchtung', Ambientebeleuchtung: 'Ambientebeleuchtung', AmbientlightWizard: 'Ambientebeleuchtung: Farben', Sitze: 'Sitze',
+  Einparkhilfe: 'Einparkhilfe', ACC: 'ACC', Abstandwarner: 'Abstandswarnung', Stauassistenz: 'Stauassistent', Lane_Assist: 'Lane Assist', Audi_Sideassist: 'Side Assist', Audi_Pre_Sense: 'pre sense',
+  Nachtsichtassistenz: 'Nachtsicht', Verkehrszeichen: 'Verkehrszeichen', Tempowarnung: 'Tempowarnung', PEA: 'Effizienzassistent', Pausenempfehlung: 'Pausenempfehlung', HUD: 'Head-up-Display',
+  Belegung_Lenkradtaste: 'Lenkradtaste', Feedback_Fahrpedal: 'Feedback Fahrpedal', Fahrschulmodus: 'Fahrschulmodus', Umluftautomatik: 'Umluftautomatik', Zuheizer: 'Zuheizer', Fussraumtemperatur: 'Fußraumtemperatur',
+  Zentralverriegelung: 'Zentralverriegelung', Garagentoroeffner: 'Garagentoröffner', Garagentor_Anlernen_Scheinwerfer_Links: 'Garagentor: Scheinwerfer links', Garagentor_Anlernen_Audiringe: 'Garagentor: Audi-Ringe',
+  Garagentor_Anlernen_Scheinwerfer_Rechts: 'Garagentor: Scheinwerfer rechts', Garagentor_Anlernen_Innenspiegel: 'Garagentor: Innenspiegel', Regensensor: 'Regensensor', Wischerwechsel: 'Wischerwechsel',
+  Luftfeder_Radwechsel: 'Radwechsel', Luftfeder_Anhaenger: 'Anhänger', Reifendruckkontrolle: 'Reifendruckkontrolle', Oelstand: 'Ölstand', AdBlue: 'AdBlue', Serviceintervalle: 'Serviceintervalle',
+  Fahrzeuginfo: 'Fahrzeuginfo', Anhaengermodus: 'Anhängermodus', Sitzheizung: 'Sitzheizung', Sitzlueftung: 'Sitzlüftung', Datum_Uhrzeit: 'Datum & Uhrzeit', Verbrauchstatistik: 'Verbrauchsstatistik',
+};
+const norm = (s) => s.toLowerCase().replace(/anlehrnen/g, 'anlernen').replace(/[^a-z0-9]/g, '');
+
+/** Was eine kzb zeigt: Menüs mit Kamerafahrt, Overlays und 3D-Knoten. Alles über Namen und Verweise gefunden. */
+class Model {
+  constructor(kzb) {
+    const k = this.k = kzb, all = k.files.map((f) => f.path);
+    const ends = (s) => all.find((p) => p.endsWith(s));
+    const controls = ends('/carMenue_controls');
+    if (!controls) throw new Error('Kein Fahrzeugmenü in dieser Datei. Gebraucht wird CARMENU_….kzb.');
+    this.controls = controls; this.sceneCar = controls.slice(0, controls.lastIndexOf('/'));
+    const horizon = ends('/horizon_pivot'), ds = ends('/driveSelect_Controls');
+    this.sceneGrid = horizon && horizon.slice(0, horizon.lastIndexOf('/')); this.sceneDrive = ds && ds.slice(0, ds.lastIndexOf('/')); this.driveControls = ds;
+    const num = (p, n, d) => (p && k.floats(p, n)?.[0]) ?? d;
+    this.size = { w: num(controls, 'car_screenSizeX', 1024), h: num(controls, 'car_screenSizeY', 480) };
+    this.frame = { x: num(controls, 'car_portalOffsetX', 375), y: num(controls, 'car_portalOffsetY', 0), w: num(controls, 'car_imageSizeX', 650), h: num(controls, 'car_imageSizeY', 480) };
+    this.meshes = new Map();
+
+    // Overlays und ihre Menüs
+    // Ambientelicht: je nach Modell drei Zonen (rot Boden, grün Türen, blau Rand) oder vier (dazu Armaturenbrett, Rand im Alphakanal)
+    const sh = all.find((p) => /\/Ambientlight_overlay\/Fragment Shader$/.test(p)); this.zones = sh && !/dash/.test(latin1(k.body(sh), 0, k.file(sh).size)) ? 3 : 4;
+    const names = [...k.props(controls).keys()], menuNames = new Set(names.filter((n) => !/^(car_|carMenue_)|_left$|_right$|^Transform|^(Scale|Rotate|Translate)[XYZ]$/.test(n)));
+    const layers = all.filter((p) => k.file(p).type === T_LAYER && /\/carMenue_complete_offscreen\/overlays\/[^/]+$/.test(p)).map((p, i) => {
+      const [, sx, sy, turn, x, y] = k.floats(p, 'LayerRenderTransformation') || [0, 1, 1, 0, 0, 0], str = k.strings(p);
+      const image = k.images(k.link(p, 'ImageLayerTexture'))[0], light = k.images(k.link(p, 'AmbientLightTexture'))[0];
+      return { path: p, i, name: p.split('/').pop(), image, light, sx, sy, turn, x, y, rhd: /_RHD$/.test(p), menu: str.find((s) => menuNames.has(s)) };
+    }).filter((l) => l.image);
+    this.mask = layers.find((l) => /WeicheMaske/.test(l.name));
+    for (const l of layers) if (!l.menu && /^(ServiceIntervalle|Laptop)/i.test(l.name)) l.menu = 'Serviceintervalle';
+    this.layers = layers;
+    const clips = all.filter((p) => p.startsWith('/Animation Clips/') && !/_Weight/.test(p)), start = clips.find((p) => /0_Default_Position$/.test(p));
+    this.base = start ? k.clip(start) : {};
+    const list = [...menuNames].map((id) => {
+      const c = clips.find((p) => norm(p.slice(17)) === norm(id)) || clips.find((p) => norm(p.slice(17)).startsWith(norm(id)) && !/RHD$/.test(p));
+      const ov = layers.filter((l) => l.menu === id && l !== this.mask);
+      return c && { id, label: LABELS[id] || id.replace(/_/g, ' '), clip: c, overlays: ov, kind: 'menu' };
+    }).filter((m) => m && (m.overlays.length || /0_Default/.test(m.id)));
+    // Serviceintervalle hat zwei Zustände: Auto unten und auf der Hebebühne. Der Grill gehört zum zweiten.
+    const si = list.find((m) => m.id === 'Serviceintervalle'), up = clips.find((p) => /ServiceintervalleAnim$/.test(p)), grill = si && si.overlays.filter((l) => /_Gr?ill$/i.test(l.name));
+    if (grill?.length) { si.overlays = si.overlays.filter((l) => !grill.includes(l)); if (up) list.push({ ...si, key: 'Serviceintervalle_oben', label: 'Serviceintervalle: angehoben', clip2: up, overlays: [...si.overlays, ...grill] }); }
+    const rank = Object.keys(LABELS); list.sort((a, b) => (rank.indexOf(a.id) + 1 || 99) - (rank.indexOf(b.id) + 1 || 99));
+    this.menus = list;
+    // Drive Select
+    if (ds) {
+      const dl = all.filter((p) => k.file(p).type === T_LAYER && /\/driveSelect_shift\/overlays(_x1)?\/[^/]+$/.test(p)).map((p) => {
+        const [, sx, sy, turn, x, y] = k.floats(p, 'LayerRenderTransformation') || [0, 1, 1, 0, 0, 0];
+        return { path: p, name: p.split('/').pop(), image: k.images(k.link(p, 'ImageLayerTexture'))[0], sx, sy, turn, x, y, menu: k.strings(p).find((s) => s.startsWith('driveSelect_mode_')), top: /_x1\//.test(p) };
+      }).filter((l) => l.image && !/_rtl$/.test(l.name));
+      const shadow = dl.find((l) => /shadow/i.test(l.name));
+      for (const [m, label] of [['efficiency', 'Drive Select: Efficiency'], ['comfort', 'Drive Select: Comfort'], ['dynamic', 'Drive Select: Dynamic']].reverse()) {
+        const o = dl.filter((l) => l.menu === 'driveSelect_mode_' + m || (l.top && norm(l.name).startsWith(m)));
+        o.push(...dl.filter((l) => l.top && /Retusche/i.test(l.name)));
+        if (o.length) this.menus.unshift({ id: 'ds_' + m, label, kind: 'drive', overlays: shadow ? [...o.filter((l) => !l.top), { ...shadow, shadow: true }, ...o.filter((l) => l.top)] : o });
+      }
+      const g = ends('/driveSelect_shift/overlays'), sh = ends('/driveSelect_shift'), ly = ends('/driveSelect_layer');
+      const tx = (p) => (p && k.floats(p, 'LayerRenderTransformation')?.[4]) || 0, off = tx(sh) + tx(ly), init = k.floats(g, 'driveSelectInitialPosition') || [398, 194];
+      const W = num(ds, 'car_screenSizeX', 1440), H = num(ds, 'car_screenSizeY', 540);
+      this.ds = { w: W, cx: W / 2 + off, cy: H / 2 - 88, x: init[0] + off, y: init[1] };        // 88: fester Versatz im Layer der HMI
+      const inst = all.filter((p) => p.startsWith(this.sceneDrive + '/') && k.file(p).type === 190 && !/RHD/.test(p))[0];
+      this.ds.inst = inst; this.ds.turn = num(inst && inst.slice(0, inst.lastIndexOf('/')), 'gyroCarInitialRotation', 51);
+    }
+    const inst = (scene) => all.filter((p) => scene && p.startsWith(scene + '/') && k.file(p).type === 190 && !/RHD/.test(p))[0];
+    this.car = this.nodes(inst(this.sceneCar)); this.mirror = inst(this.sceneGrid) ? this.nodes(inst(this.sceneGrid)) : [];
+    this.carInst = inst(this.sceneCar); this.mirrorInst = inst(this.sceneGrid);
+    this.cam = this.camera(this.sceneCar, /masterCam$/); this.dcam = this.sceneDrive && this.camera(this.sceneDrive, /camera$/i, /overlay/);
+    this.materials = [...new Set(this.car.flatMap((n) => this.mesh(n.mesh).parts.map((p) => p.mat)))].filter((m) => m && k.has(m) && k.props(m).has('Diffuse'));
+    this.eye = this.cam.t;
+  }
+  camera(scene, re, not = /^$/) {
+    const k = this.k, p = k.files.map((f) => f.path).find((x) => x.startsWith(scene + '/') && k.file(x).type === 130 && re.test(x) && !not.test(x));
+    return { ...k.srt(p), fov: k.floats(p, 'CameraFov')?.[0] ?? 48.46, near: k.floats(p, 'CameraZNear')?.[0] || 1, far: k.floats(p, 'CameraZFar')?.[0] || 600 };
+  }
+  /** alle Mesh-Knoten hinter einer Prefab-Instanz, mit ihrer Lage im Prefab */
+  nodes(inst) {
+    const k = this.k; if (!inst) return [];
+    const root = k.ref[k.view(k.ref[k.view(inst).getUint32(0, true)]).getUint32(0, true)], lib = k.ref[k.view(inst).getUint32(0, true)];
+    const top = k.has(root) && k.file(root).type !== 2080 ? root : lib, base = top.slice(0, top.lastIndexOf('/'));
+    return k.files.filter((f) => f.type === 120 && (f.path === top || f.path.startsWith(top + '/'))).map((f) => {
+      let m = matrix({}), p = base;                      // die Instanz bringt die Lage des Wurzelknotens selbst mit
+      for (const part of f.path.slice(base.length + 1).split('/')) { p += '/' + part; if (k.has(p) && p !== top) m = mul(m, matrix(k.srt(p))); }
+      return { path: f.path, m, mesh: this.meshOf(f.path), bound: k.strings(f.path).some((s) => /ReflectionAdjustment$/.test(s)), ds: k.floats(f.path, 'ReflectionAdjustment_DS') };
+    }).filter((n) => n.mesh);
+  }
+  meshOf(node) { const b = this.k.view(node), p = this.k.ref[b.getUint32(b.byteLength - 4, true)]; return p && this.k.has(p) && this.k.file(p).type === 500 ? p : null; }
+  planeOf(node) { const b = this.k.view(node), p = this.k.ref[b.getUint32(b.byteLength - 4, true)]; if (!p || !this.k.has(p) || this.k.file(p).type !== 510) return null; const v = this.k.view(p); return [v.getFloat32(4, true), v.getFloat32(8, true)]; }
+  mesh(p) { if (!this.meshes.has(p)) this.meshes.set(p, this.k.mesh(p)); return this.meshes.get(p); }
+  /** Zustand eines Menüs: Startwerte plus die Werte des Clips */
+  pose(menu) {
+    const own = this.k.clip(menu.clip), out = {};
+    if (menu.clip2) for (const [n, v] of Object.entries(this.k.clip(menu.clip2))) own[n] = { ...own[n], ...v };
+    for (const n of new Set([...Object.keys(this.base), ...Object.keys(own)])) out[n] = { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, rz: 0, ...this.base[n], ...own[n] };
+    return out;
+  }
+  lights(scene) { const k = this.k; return k.files.filter((f) => f.type === 140 && f.path.startsWith(scene + '/')).slice(0, 2).map((f) => ({ name: f.path.split('/').pop(), pos: k.srt(f.path).t, col: k.floats(f.path, 'PointLightColor')?.slice(0, 3) || [1, 1, 1], att: k.floats(f.path, 'PointLightAttenuation')?.[0] ?? 1 })); }
+}
+
+const VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT;
+uniform mat4 uM, uVP; uniform vec3 uEye, uRA, uLP[2], uLC[2], uAmb, uDif, uSpec; uniform float uLA[2], uExp;
+out vec3 vN, vR, vA, vS; out vec2 vT;
+void main() {
+  vec4 w = uM * vec4(aP, 1.0); vec3 V = normalize(w.xyz - uEye), N = normalize(mat3(uM) * aN);
+  vN = N; vR = w.xyz - uRA; vA = uAmb; vS = vec3(0.0); vT = vec2(aT.x, 1.0 - aT.y);
+  for (int i = 0; i < 2; i++) {
+    vec3 L = normalize(uLP[i] - w.xyz), H = normalize(L - V);
+    vA += max(0.0, dot(L, N)) * uDif * uLA[i] * uLC[i];
+    vS += uSpec * pow(max(0.0, dot(N, H)), uExp) * uLA[i] * uLC[i];
+  }
+  gl_Position = uVP * w;
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vN, vR, vA, vS; in vec2 vT; uniform int uKind; uniform sampler2D uTex; uniform samplerCube uCube; uniform vec3 uCubeCol; uniform float uBlend; uniform vec4 uMark; out vec4 o;
+void main() {
+  if (uKind == 3) { o = uMark; return; }
+  vec3 c = uKind == 0 ? vec3(0.0) : texture(uTex, vT).rgb;
+  float a = 1.0;
+  if (uKind != 2) {
+    vec3 refl = texture(uCube, reflect(normalize(vR), normalize(vN))).rgb * uCubeCol;
+    c = (uKind == 0 ? vec3(0.0) : vA * c) + vS + refl;
+    if (uKind == 0) a = uBlend;
+  }
+  o = vec4(mix(min(c, 1.0), uMark.rgb, uMark.a), max(a, uMark.a));
+}`;
+const QVS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec2 aT; uniform mat4 uM; out vec2 vT; void main() { vT = aT; gl_Position = uM * vec4(aP, 1.0); }`;
+const QFS = `#version 300 es
+precision mediump float; in vec2 vT; uniform sampler2D uTex, uLight; uniform int uKind; uniform float uGain; uniform vec4 uCol[4]; out vec4 o;
+void main() {
+  vec4 t = texture(uTex, vT);
+  if (uKind == 1) o = vec4(0.0, 0.0, 0.0, t.r) * uGain;
+  else if (uKind == 2) { vec4 l = texture(uLight, vT); o = vec4(t.rrr + uCol[0].rgb * l.a * uCol[0].a + uCol[1].rgb * l.b * uCol[1].a + uCol[2].rgb * l.g * uCol[2].a + uCol[3].rgb * l.r * uCol[3].a, t.a); }
+  else o = t * uGain;
+}`;
+
+class Stage {
+  constructor(canvas) {
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+    if (!gl) throw new Error('Dieser Browser kann kein WebGL 2. Bitte Chrome, Edge oder Firefox benutzen.');
+    this.canvas = canvas; this.car = this.program(VS, FS); this.quad = this.program(QVS, QFS); this.buf = gl.createBuffer();
+    this.qvao = gl.createVertexArray(); gl.bindVertexArray(this.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindVertexArray(null);
+    this.none = this.upload(gl.createTexture(), 1, 1, new Uint8Array([0, 0, 0, 255]));
+  }
+  program(vs, fs) {
+    const gl = this.gl, p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
+    return { p, u };
+  }
+  upload(t, w, h, px, tiled) {
+    const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    if (tiled) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, tiled ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    for (const a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, a, tiled ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  /** Grafikdaten eines Modells; look = {image(path) -> {w,h,px}, value(path, name) -> Zahlen, stamp(path)} */
+  free(model) { const gl = this.gl; for (const e of model.gpu?.tex.values() || []) gl.deleteTexture(e.t); for (const m of model.gpu?.mesh.values() || []) { gl.deleteVertexArray(m.vao); m.bufs.forEach((b) => gl.deleteBuffer(b)); } model.gpu = null; }
+  tex(model, look, path, tiled = false) {
+    if (!path) return this.none;
+    const g = model.gpu ||= { tex: new Map(), mesh: new Map() }, key = look.id + path + tiled, st = look.stamp(path);
+    let e = g.tex.get(key);
+    if (!e || e.st !== st) { const im = look.image(path); e = { st, w: im.w, h: im.h, t: this.upload(e?.t || this.gl.createTexture(), im.w, im.h, im.px, tiled) }; g.tex.set(key, e); }
+    return e.t;
+  }
+  cube(model, look, tex) {
+    const gl = this.gl, paths = tex ? model.k.images(tex) : [], g = model.gpu ||= { tex: new Map(), mesh: new Map() }, key = 'cube' + look.id + tex, st = paths.map((p) => look.stamp(p)).join();
+    let e = g.tex.get(key);
+    if (!e || e.st !== st) {
+      const t = e?.t || gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
+      const ims = paths.length === 6 ? paths.map((p) => look.image(p)) : Array(6).fill({ w: 1, h: 1, px: new Uint8Array([0, 0, 0, 255]) }), n = ims[0].w;
+      // Reihenfolge in der kzb: oben, unten, vorn, hinten, links, rechts
+      [3, 2, 4, 5, 1, 0].forEach((_, i) => { const im = ims[i], face = [2, 3, 4, 5, 1, 0][i]; const px = im.w === n && im.h === n ? im.px : resize(im, n, n).px; gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); });
+      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, a, b);
+      e = { st, t }; g.tex.set(key, e);
+    }
+    return e.t;
+  }
+  mesh(model, path) {
+    const gl = this.gl, g = model.gpu ||= { tex: new Map(), mesh: new Map() };
+    if (!g.mesh.has(path)) {
+      const m = model.mesh(path), vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(), bufs = [vb, ib];
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
+      [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); });
+      const all = new Uint32Array(m.parts.reduce((s, p) => s + p.idx.length, 0)); let at = 0;
+      const parts = m.parts.map((p) => { all.set(p.idx, at); at += p.idx.length; return { mat: p.mat, n: p.idx.length, off: 4 * (at - p.idx.length) }; });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
+      g.mesh.set(path, { vao, bufs, parts });
+    }
+    return g.mesh.get(path);
+  }
+  drawNodes(model, look, nodes, place, view, o = {}) {
+    const gl = this.gl, { p, u } = this.car, k = model.k;
+    gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye);
+    const L = [...view.lights]; while (L.length < 2) L.push({ pos: [0, 1, 0], col: [0, 0, 0], att: 0 });
+    gl.uniform3fv(u.uLP, L.flatMap((l) => l.pos)); gl.uniform3fv(u.uLC, L.flatMap((l) => l.col)); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCube, 1);
+    gl.enable(gl.DEPTH_TEST);
+    for (const glass of [false, true]) {
+      if (glass && !o.ids) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
+      for (const n of nodes) {
+        const m = this.mesh(model, n.mesh); gl.bindVertexArray(m.vao); gl.uniformMatrix4fv(u.uM, false, mul(place, n.m));
+        for (const part of m.parts) {
+          const mat = part.mat, isGlass = /\/GlassShader\//.test(mat);
+          if (isGlass !== glass || (glass && o.solid)) continue;
+          if (o.ids) { const id = model.materials.indexOf(mat) + 1; gl.uniform1i(u.uKind, 3); gl.uniform4f(u.uMark, id / 255, 0, 0, 1); } else {
+            const val = (nm, d) => look.value(mat, nm) || d, lit = k.props(mat).has('Diffuse');
+            gl.uniform1i(u.uKind, isGlass ? 0 : lit ? 1 : 2);
+            if (lit) {
+              gl.uniform3fv(u.uAmb, val('Ambient', [0, 0, 0]).slice(0, 3)); gl.uniform3fv(u.uDif, val('Diffuse', [1, 1, 1]).slice(0, 3)); gl.uniform3fv(u.uSpec, val('SpecularColor', [0, 0, 0]).slice(0, 3));
+              gl.uniform3fv(u.uCubeCol, val('CubemapColor', [0, 0, 0]).slice(0, 3)); gl.uniform1f(u.uExp, val('SpecularExponent', [1])[0]); gl.uniform1f(u.uBlend, val('BlendIntensity', [1])[0]);
+              gl.uniform1fv(u.uLA, isGlass ? [val('lightConstant0', [1])[0], val('lightConstant1', [1])[0]] : L.map((l) => l.att));
+              gl.uniform3fv(u.uRA, n.bound && view.ra ? view.ra(n, isGlass) : val(isGlass ? 'GlassReflectionAdjustment' : 'ReflectionAdjustment', [0, 0, 0]).slice(0, 3));
+            }
+            const hit = o.mark === mat; gl.uniform4f(u.uMark, 0.1, 0.95, 1, hit ? o.markAlpha : 0);
+            // erst alle Texturen anlegen, dann binden: das Anlegen verstellt die Bindungen
+            const t = this.tex(model, look, k.images(k.link(mat, 'Texture'))[0], true), c = this.cube(model, look, k.link(mat, 'TextureCube'));
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_CUBE_MAP, c); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+          }
+          gl.drawElements(gl.TRIANGLES, part.n, gl.UNSIGNED_INT, part.off);
+        }
+      }
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null);
+  }
+  tris(tex, m, verts, { kind = 0, gain = 1, light, cols } = {}) {
+    const gl = this.gl, { p, u } = this.quad; gl.useProgram(p); gl.bindVertexArray(this.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+    gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uLight, 1); gl.uniform1i(u.uKind, kind); gl.uniform1f(u.uGain, gain); if (cols) gl.uniform4fv(u.uCol, cols.flat());
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, light || this.none); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 5); gl.bindVertexArray(null); gl.disable(gl.BLEND);
+  }
+  plane(w, h) { const x = w / 2, y = h / 2; return [-x, y, 0, 0, 0, -x, -y, 0, 0, 1, x, -y, 0, 1, 1, -x, y, 0, 0, 0, x, -y, 0, 1, 1, x, y, 0, 1, 0]; }
+  /** Bild in Bildschirm-Pixeln, Ecke oben links */
+  sprite(model, tex, w, h, x, y, opt = {}) {
+    const S = model.size, m = mul(new Float32Array([2 / S.w, 0, 0, 0, 0, -2 / S.h, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1]), matrix({ s: [opt.sx ?? 1, opt.sy ?? 1, 1], r: [0, 0, opt.turn || 0], t: [x, y, 0] }));
+    this.tris(tex, m, [0, 0, 0, 0, 0, 0, h, 0, 0, 1, w, h, 0, 1, 1, 0, 0, 0, 0, 0, w, h, 0, 1, 1, w, 0, 0, 1, 0], opt);
+  }
+
+  /** ein Menü zeichnen; o: {overlay, car, floor, mask, rhd, yaw, pitch, mark, markAlpha, clip:[x0,x1] Anteil der Breite} */
+  draw(model, look, menu, o) {
+    const gl = this.gl, C = this.canvas, S = model.size;
+    if (!o.ids) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, C.width, C.height); }
+    gl.enable(gl.SCISSOR_TEST);
+    const W = o.ids ? S.w : C.width, H = o.ids ? S.h : C.height, [c0, c1] = o.clip || [0, 1], sc = (x0, x1) => { const a = Math.round(Math.max(c0, x0) * W), b = Math.round(Math.min(c1, x1) * W); gl.scissor(a, 0, Math.max(0, b - a), H); };
+    sc(0, 1); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    (menu.kind === 'drive' ? this.drawDrive : this.drawMenu).call(this, model, look, menu, o, sc);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+  drawMenu(model, look, menu, o, sc) {
+    const gl = this.gl, k = model.k, S = model.size, F = model.frame, cam = model.cam, pose = model.pose(menu), at = (n) => { const v = pose[n]; return v ? { r: [v.rx, v.ry, v.rz], t: [v.tx, v.ty, v.tz] } : {}; };
+    const hx = Math.tan((cam.fov / 2) * rad) * cam.near, hy = (hx * S.h) / S.w, camM = matrix({ r: cam.r, t: cam.t }), vp = mul(frustum(-hx, hx, -hy, hy, cam.near, cam.far), rigidInverse(camM));
+    const obj = at('CarmenueObjects'), turned = o.yaw || o.pitch, place = matrix({ r: [(obj.r?.[0] || 0) + (o.pitch || 0), (obj.r?.[1] || 0) + (o.yaw || 0), obj.r?.[2] || 0], t: obj.t });
+    const lights = model.lights(model.sceneCar).map((l) => { const v = pose[l.name]; return { ...l, pos: point(place, v ? [v.tx, v.ty, v.tz] : l.pos), att: v?.att ?? l.att }; });
+    const ra = (n, glass) => { const v = at(glass ? 'WindowReflectionAdjustmentNode' : 'ReflectionAdjustmentNode').t || [0, 0, 0]; return v.map((x, i) => x + cam.t[i]); };
+    const view = { vp, eye: cam.t, lights, ra }, lift = (p) => { const m = k.srt(p), v = pose[p.split('/').pop()]; return matrix(v ? { ...m, t: [m.t[0], v.ty, m.t[2]] } : m); };
+    sc(F.x / S.w, 1);
+    const hides = (p) => p && k.strings(p).includes(menu.id);
+    if (o.floor && model.sceneGrid && !o.ids) {
+      const G = model.sceneGrid, child = (n) => k.files.map((f) => f.path).find((p) => p.startsWith(G + '/') && p.endsWith('/' + n));
+      const quad = (p, base, opt) => { const s = p && model.planeOf(p), im = p && k.images(k.link(p, 'Texture'))[0]; if (s && im) this.tris(this.tex(model, look, im), mul(vp, mul(base, matrix(k.srt(p)))), this.plane(...s), { gain: k.floats(p, 'BlendIntensity')?.[0] ?? 1, ...opt }); };
+      // Der Horizont neigt sich mit, dreht sich aber nicht mit dem Auto
+      quad(child('horizon'), mul(place, matrix({ r: [0, -((obj.r?.[1] || 0) + (o.yaw || 0)), 0] })), {});
+      if (o.car && !hides(model.k.files.map((f) => f.path).find((p) => /\/carMenue_complete_offscreen\/carMenue_\w+_FBO$/.test(p)))) {
+        this.drawNodes(model, look, model.mirror, mul(place, lift(model.mirrorInst)), { ...view, ra: null, lights: model.lights(G) }); gl.clear(gl.DEPTH_BUFFER_BIT);
+      }
+      const grid = child('newGrid');
+      if (grid) { const m = model.mesh(model.meshOf(grid)), v = []; for (const p of m.parts) for (const i of p.idx) v.push(m.data[8 * i], m.data[8 * i + 1], m.data[8 * i + 2], m.data[8 * i + 6], 1 - m.data[8 * i + 7]); this.tris(this.tex(model, look, k.images(k.link(grid, 'Texture'))[0], true), mul(vp, mul(place, matrix(k.srt(grid)))), v, { gain: k.floats(grid, 'BlendIntensity')?.[0] ?? 1 }); }
+      const shadow = child('Shadowplane') || child('Schattenplane'), pole = child('SI_pole');
+      if (o.car && shadow && !hides(shadow)) quad(shadow, place, { kind: 1, gain: menu.clip2 ? 0.2 : 1 });
+      if (pole && hides(pole)) quad(pole, place, {});
+    }
+    const fbo = k.files.map((f) => f.path).find((p) => /\/carMenue_complete_offscreen\/carMenue_\w+_FBO$/.test(p));
+    if (o.car && !hides(fbo)) { gl.clear(gl.DEPTH_BUFFER_BIT); this.drawNodes(model, look, model.car, mul(place, lift(model.carInst)), view, o); }
+    if (o.ids) return;
+    const mask = () => { const M = model.mask; if (o.mask && M) { const im = look.image(M.image); this.sprite(model, this.tex(model, look, M.image), F.w, F.h, F.x, F.y, { kind: 1 }); } };
+    const list = o.overlay && !turned ? overlaysOf(menu, o.rhd) : [], early = list.filter((l) => !model.mask || l.i < model.mask.i), late = list.filter((l) => !early.includes(l));
+    const paint = (l) => {
+      const im = look.image(l.image), opt = { sx: l.sx, sy: l.sy, turn: l.turn };
+      if (l.light) { opt.kind = 2; opt.light = this.tex(model, look, l.light); opt.cols = (model.zones === 3 ? ['', 'border', 'doors', 'floor'] : ['border', 'dash', 'doors', 'floor']).map((n) => k.floats(l.path, 'AmbientLight_' + n + '_color') || [0, 0, 0, 0]); }
+      this.sprite(model, this.tex(model, look, l.image), im.w, im.h, F.x + l.x, F.y + l.y, opt);
+    };
+    early.forEach(paint); mask(); late.forEach(paint);
+  }
+  drawDrive(model, look, menu, o) {
+    const gl = this.gl, k = model.k, S = model.size, D = model.ds, cam = model.dcam, u = Math.tan((cam.fov / 2) * rad) * cam.near / (D.w / 2);
+    const vp = mul(frustum(-D.cx * u, (S.w - D.cx) * u, -(S.h - D.cy) * u, D.cy * u, cam.near, cam.far), rigidInverse(matrix({ r: cam.r, t: cam.t })));
+    if (o.floor && !o.ids) { const bg = [...k.by.keys()].find((p) => /\/REF\/grid_/.test(p)); if (bg) this.sprite(model, this.tex(model, { ...look, id: 'boden', image: (p) => cleanFloor(look.image(p)) }, bg), S.w, S.h, 0, 0, {}); }
+    const paint = (l) => { const im = look.image(l.image); this.sprite(model, this.tex(model, look, l.image), im.w, im.h, D.x + l.x, D.y + l.y, { kind: l.shadow ? 1 : 0, sx: l.sx, sy: l.sy, turn: l.turn }); };
+    const turned = o.yaw || o.pitch, list = o.overlay && !o.ids && !turned ? menu.overlays : [];
+    list.filter((l) => !l.top).forEach(paint);
+    if (o.car) {
+      const eye = model.eye, place = mul(matrix({ r: [o.pitch || 0, D.turn + (o.yaw || 0), 0] }), matrix(k.srt(D.inst)));
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      this.drawNodes(model, look, model.car, place, { vp, eye: cam.t, lights: model.lights(model.sceneDrive), ra: (n) => (n.ds || [0, 0, 0]).map((x, i) => x + eye[i]) }, o);
+    }
+    list.filter((l) => l.top).forEach(paint);
+  }
+  /** Bild mit Teilenummern statt Farben, für Klick und Sichtbarkeit */
+  ids(model, look, menu, o, read) {
+    const gl = this.gl, S = model.size;
+    if (!this.fb) { this.fb = gl.createFramebuffer(); this.fbt = gl.createTexture(); this.fbd = gl.createRenderbuffer(); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fbt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S.w, S.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.none); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.none);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.fbd); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, S.w, S.h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fbt, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.fbd);
+    gl.viewport(0, 0, S.w, S.h); this.draw(model, look, menu, { ...o, clip: null, ids: true });
+    const r = read(gl, S); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return r;
+  }
+  /** Material unter einem Bildpunkt (x, y in Bildschirm-Pixeln) */
+  pick(model, look, menu, o, x, y) { return this.ids(model, look, menu, o, (gl, S) => { const px = new Uint8Array(4); gl.readPixels(Math.round(x), Math.round(S.h - 1 - y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return model.materials[px[0] - 1] || null; }); }
+  /** Zahl der sichtbaren Bildpunkte eines Materials; hinter Glas liegende Teile zählen mit */
+  count(model, look, menu, o, mat) { const id = model.materials.indexOf(mat) + 1; return this.ids(model, look, menu, { ...o, solid: !/GlassShader/.test(mat) }, (gl, S) => { const px = new Uint8Array(S.w * S.h * 4); gl.readPixels(0, 0, S.w, S.h, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === id) n++; return n; }); }
+}
+/** Links- oder Rechtslenker-Fassung der Overlays */
+function overlaysOf(menu, rhd) { const o = menu.overlays; return o.some((l) => l.rhd) ? o.filter((l) => !!l.rhd === !!rhd) : o; }
+function resize(im, w, h) {
+  const o = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const fx = Math.max(0, Math.min(im.w - 1, ((x + 0.5) * im.w) / w - 0.5)), fy = Math.max(0, Math.min(im.h - 1, ((y + 0.5) * im.h) / h - 0.5)), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(im.w - 1, x0 + 1), y1 = Math.min(im.h - 1, y0 + 1), a = fx - x0, b = fy - y0;
+    for (let c = 0; c < 4; c++) { const p = (X, Y) => im.px[4 * (Y * im.w + X) + c]; o[4 * (y * w + x) + c] = Math.round((p(x0, y0) * (1 - a) + p(x1, y0) * a) * (1 - b) + (p(x0, y1) * (1 - a) + p(x1, y1) * a) * b); }
+  }
+  return { w, h, px: o };
+}
+/** Audis Bodenbild trägt links Testtext und Uhrzeit: dort die gespiegelte rechte Seite nehmen */
+function cleanFloor(im) {
+  const px = new Uint8Array(im.px);
+  for (let y = 0; y < im.h; y++) if (y < im.h * 0.1 || y > im.h * 0.9) for (let x = 0; x < im.w * 0.35; x++) px.set(im.px.subarray(4 * (y * im.w + im.w - 1 - x), 4 * (y * im.w + im.w - x)), 4 * (y * im.w + x));
+  return { ...im, px };
+}
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const [k, v] of Object.entries(props)) if (k.includes('-') || k === 'role') e.setAttribute(k, v); e.append(...kids.flat().filter((x) => x != null && x !== false)); return e; };
+const short = (p) => p.split('/').pop(), kb = (n) => (n / 1024).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' KB';
+// durch Markieren am 3D-Modell bestimmt; unbekannte Teile zeigen ihren Namen aus der Datei
+const PARTS = {
+  '': { CarLack_Shader: 'Karosserie', CarLack_Shader_darker: 'Leisten am Heck', Scheinwerfer_dunkler: 'Scheinwerfer', Reiling: 'Dachreling, Fensterleisten', Q7_Alu_diffusor: 'Schweller, Lippe vorn und hinten', Chrom: 'Audi-Ringe, Schriftzug', Chrome: 'Grillrahmen, Audi-Ringe', Q7_rim: 'Felgen', Q7_Rubber: 'Reifen',
+    Q7_KunstoffMat: 'Grill innen, Radläufe, Scheibenrahmen', Q7_Grillstreben: 'Grillstreben, Nebelleisten', Q7_RearLights: 'Rückleuchten', Singleframe: 'Grillrahmen', Scheinwerfer_Glass: 'Scheinwerferglas', Glass_Sides: 'Seitenscheiben', Glass_Rear: 'Rückleuchtenglas', Glass_front_rear: 'Front- und Heckscheibe', Glass_New: 'Scheiben',
+    B9_CarPaintMaterial: 'Karosserie', B9_Plastic: 'Grill innen, Lufteinlässe, Scheibenrahmen', B9_Plastic_darker: 'Radläufe', B9_Alu: 'Grillrahmen, Audi-Ringe, Zierleisten', B9_RearLights: 'Rückleuchten', B9_rim: 'Felgen', B9_Rubber: 'Reifen' },
+  AU491: { B9_Plastic_darker: '', B9_Alu: 'Grillrahmen, Audi-Ringe' }, AU492: { B9_Plastic_darker: '', B9_Alu: 'Grillrahmen, Audi-Ringe, Dachreling' }, AU496: { B9_Plastic: 'Grill innen, Radläufe, Scheibenrahmen', B9_Alu: 'Grillrahmen, Audi-Ringe, Dachreling' },
+  AU494: { Scheinwerfer_Glass: 'Scheiben', Glass_New: 'Scheinwerferglas' },
+  AU495: { B9_Plastic: 'Stoffverdeck', B9_Plastic_darker: 'Grill innen, Lufteinlässe, Scheibenrahmen', AU495_Halbtransparenter_Primer_Mat: 'Streifen oben an der Frontscheibe' },
+  AU736: { Q7_Grillmat: 'Grillstreben', Q7_Alu: 'Audi-Ringe, Schriftzug', Reiling: 'Dachreling', Q7_KunstoffMat_x1: 'Säulen zwischen den Seitenscheiben', Chromrand: 'Fensterleisten', Glass_New: 'Seiten- und Heckscheibe', Glass_Front: 'Frontscheibe' } };
+const partName = (m) => { const n = short(m); return PARTS[F().fam]?.[n] ?? PARTS[''][n] ?? ''; };
+const files = [];
+// Änderungen gehören zu einem Modell (AU426 und AU426_9 teilen sie), nie zu allen geladenen Dateien
+const sets = new Map(), famOf = (name) => name.match(/AU\d{3}/i)?.[0].toUpperCase() || name, setOf = (fam) => sets.get(fam) || sets.set(fam, { images: new Map(), values: new Map() }).get(fam);
+const edits = { n: 0, get images() { return F().edits.images; }, get values() { return F().edits.values; } }, family = () => files.filter((f) => f.fam === F().fam);
+// Rückgängig je Modell; schnelle Folgen (Regler ziehen) zählen als ein Schritt
+const snap = (s) => ({ images: new Map(s.images), values: new Map(s.values) });
+function mark(s = F().edits) { const t = performance.now(), more = s === mark.s && (mark.hold || t - mark.t < 400); mark.s = s; mark.t = t; if (more) return; (s.undo ||= []).push(snap(s)); if (s.undo.length > 60) s.undo.shift(); s.redo = []; }
+function step(from, to) { const s = F()?.edits; if (!s?.[from]?.length) return; (s[to] ||= []).push(snap(s)); Object.assign(s, s[from].pop()); mark.s = null; saved = false; results = []; keep(); render(); }
+function steps() { const s = F().edits; $('#undo').disabled = !s.undo?.length; $('#redo').disabled = !s.redo?.length; }
+const MODELS = { AU276: 'Q2', AU426: 'Q5', AU491: 'A4 Limousine', AU492: 'A4 Avant', AU493: 'A5 Sportback', AU494: 'A5 Coupé', AU495: 'A5 Cabrio', AU496: 'A4 allroad', AU736: 'Q7' };
+let results = [], stage, cur = 0, ref = null, menuId = null, mode = 'new', tab = 'menu', part = null, focusImg = null, yaw = 0, pitch = 0, splitAt = 0.84, flash = 0, imgTarget = null, saved = true;
+
+const F = () => files[cur], M = () => F().model, menuKey = (m) => m.key || m.id, menu = () => M().menus.find((m) => menuKey(m) === menuId) || M().menus[0];
+function toast(t, err) { const b = $('#toast'); b.textContent = t; b.className = err ? 'err' : ''; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (b.hidden = true), err ? 9000 : 4500); }
+const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { console.error(e); toast(e.message || String(e), true); } };
+
+function original(f, path) {
+  if (!f.cache.has(path)) { const b = f.k.body(path), im = readPng(b), i = pngInfo(b); f.cache.set(path, im || { w: i.w, h: i.h, ct: i.ct, px: new Uint8Array(i.w * i.h * 4), bad: true }); }
+  return f.cache.get(path);
+}
+const edited = (f, path) => { const e = f.edits.images.get(path), o = pngInfo(f.k.body(path)); return e && e.w === o.w && e.h === o.h ? e : null; };
+function open(name, bytes) {
+  const k = new Kzb(bytes, name), fam = famOf(name), f = { name, k, fam, edits: setOf(fam), model: new Model(k), cache: new Map() };
+  f.label = MODELS[fam] ? MODELS[fam] + ' · ' + name.replace(/^CARMENU_|\.kzb$/g, '') : name;
+  f.base = { id: 'a', stamp: () => 0, image: (p) => original(f, p), value: (p, n) => k.floats(p, n) };
+  f.look = { id: 'b', stamp: (p) => edited(f, p)?.n || 0, image: (p) => edited(f, p) || original(f, p), value: (p, n) => f.edits.values.get(p + '|' + n) || k.floats(p, n) };
+  return f;
+}
+const load = guard(async (list) => {
+  const got = [], again = [], bad = [];
+  for (const x of list) try {
+    const name = x.name.replace(/\.bak$/, '').replace(/ \(\d+\)(?=\.kzb$)/, ''), bytes = new Uint8Array(await x.arrayBuffer());
+    if (files.some((f) => f.name === name)) again.push([name, bytes]); else { const f = open(name, bytes); files.push(f); got.push(f); }
+  } catch (e) { console.warn(e); bad.push(x.name + ': ' + e.message); }
+  if (got.length) { show(got[0]); await remember(); }
+  if (again.length) { for (const [n, b] of again) { const f = files.find((x) => x.name === n); mark.hold = f.edits === mark.s && mark.hold; mark(f.edits); mark.hold = true; takeOver(f, new Kzb(b, n)); if (f.fam !== F().fam) go(f); } mark.hold = false; mark.s = null; saved = false; keep(); render(); } else if (got.some((f) => f.k.files.some((e) => e.wrong))) toast('Diese Datei wurde schon bearbeitet. Besser: Originale laden und die bearbeitete Datei danach dazuziehen, dann werden ihre Änderungen übernommen.', true);
+  if (bad.length) toast('Nicht geladen: ' + bad.join(' · '), true);
+});
+/** eine Datei herausnehmen; mit der letzten Datei eines Modells gehen auch dessen Änderungen */
+const removeFile = guard(async (f) => {
+  const last = files.filter((x) => x.fam === f.fam).length === 1, n = f.edits.images.size + new Set([...f.edits.values.keys()].map((k) => k.split('|')[0])).size;
+  if (last && n && !confirm(`${f.label} entfernen? Deine ${n === 1 ? 'Änderung' : n + ' Änderungen'} an diesem Modell ${n === 1 ? 'geht' : 'gehen'} dabei verloren.`)) return;
+  const now = F(); stage.free(f.model); files.splice(files.indexOf(f), 1); if (last) sets.delete(f.fam); results = [];
+  cur = Math.max(0, files.indexOf(now === f ? files.find((x) => x.fam === f.fam) || files[0] : now)); yaw = pitch = 0; focusImg = null;
+  if (files.length) render(); else { if (ref) { stage.free(ref.model); ref = null; } mode = 'new'; tab = 'menu'; part = null; $('#grid').hidden = true; $('#all').textContent = 'Übersicht'; $('#start').hidden = false; for (const x of ['#app', '#more', '#ref']) $(x).hidden = true; $('#files').replaceChildren(); saved = true; }
+  toast(f.label + ' entfernt. Die Datei auf deinem PC bleibt.'); keep(); await remember();
+});
+/** zu einer anderen Datei wechseln; die Grafikdaten der alten werden frei */
+function go(f) { if (stage && files[cur] && files[cur] !== f) stage.free(files[cur].model); cur = Math.max(0, files.indexOf(f)); yaw = pitch = 0; results = results.filter((r) => r.fam === f.fam); }
+function show(f) {
+  const old = files[cur]; files.sort((a, b) => a.name.replace('.kzb', '').localeCompare(b.name.replace('.kzb', ''))); if (stage && old) cur = files.indexOf(old); go(f);
+  if (!stage) { stage = new Stage($('#cv')); menuId = menuKey(M().menus.find((m) => m.id === 'Fahrzeuginfo') || menu()); }
+  $('#start').hidden = true; setTimeout(() => $('#menu [aria-current=true]')?.scrollIntoView({ block: 'center' }), 50); for (const x of ['#app', '#more', '#ref']) $(x).hidden = false;
+  render();
+}
+/** Unterschiede einer bearbeiteten kzb zum geladenen Original als eigene Änderungen übernehmen */
+function takeOver(f, other) {
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]); let ni = 0, nv = 0, rest = 0;
+  for (const e of f.k.files) {
+    if (!other.has(e.path)) { rest++; continue; }
+    const a = f.k.body(e.path), b = other.body(e.path); if (same(a, b)) continue;
+    if (e.type === T_IMAGE) { const im = !checkPng(b) && readPng(b), o = pngInfo(a); if (!im || im.w !== o.w || im.h !== o.h) { rest++; continue; } const x = { ...im, n: ++edits.n }; f.edits.images.set(e.path, x); packed.set(x, b.slice()); ni++; continue; }
+    let hit = false;
+    if (a.length === b.length) for (const name of f.k.props(e.path).keys()) { const u = f.k.floats(e.path, name), v = other.floats(e.path, name); if (v && !same(u, v) && v.every(Number.isFinite)) { f.edits.values.set(e.path + '|' + name, v); nv++; hit = true; } }
+    if (!hit) rest++;
+  }
+  toast(`Aus ${other.name} übernommen: ${ni} Bilder und ${nv} Werte.` + (rest ? ` ${rest} andere Unterschiede wurden nicht übernommen.` : ''), !!rest);
+}
+// Originale und Änderungen bleiben in diesem Browser gespeichert (IndexedDB), nichts verlässt den PC
+// Der Name der Datenbank bleibt der alte, sonst wären schon gemerkte Dateien weg
+const store = (mode, f) => new Promise((ok, no) => { const q = indexedDB.open('mmi-vorschau', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onerror = () => no(q.error); q.onsuccess = () => { const db = q.result, t = db.transaction('s', mode), x = f(t.objectStore('s')); t.oncomplete = () => { db.close(); ok(x?.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+let keepOk = true;
+const noKeep = (e) => { console.warn(e); if (keepOk) toast('Dieser Browser kann die Dateien nicht merken. Speichere deine Änderungen als kzb, bevor du das Fenster schließt.', true); keepOk = false; };
+const remember = () => store('readwrite', (o) => o.put(files.map((f) => ({ name: f.name, bytes: f.k.b })), 'files')).catch(noKeep);
+function keep() { clearTimeout(keep.t); keep.t = setTimeout(() => store('readwrite', (o) => o.put({ sets: [...sets].map(([fam, s]) => ({ fam, values: [...s.values], images: [...s.images].map(([p, e]) => [p, { w: e.w, h: e.h, ct: e.ct, px: e.px, png: packed.get(e) }]) })) }, 'edits')).then(() => (saved = true)).catch(noKeep), 500); }
+const restore = async () => {
+  const f = await store('readonly', (o) => o.get('files')).catch(() => null); if (!f?.length || files.length) return;
+  const e = await store('readonly', (o) => o.get('edits')).catch(() => null);
+  for (const x of f) files.push(open(x.name, x.bytes));
+  // Version 2 hatte nur einen Satz Änderungen: der gehört zum Q5, wenn einer geladen ist
+  const all = !e ? [] : e.sets || [{ ...e, fam: (files.find((f) => f.fam === 'AU426') || files[0]).fam }];
+  for (const s of all) { const t = setOf(s.fam); for (const [k, v] of s.values) t.values.set(k, v); for (const [p, { png, ...x }] of s.images) { const i = { ...x, n: ++edits.n }; t.images.set(p, i); if (png) packed.set(i, png); } }
+  show(files.find((f) => f.edits.images.size || f.edits.values.size) || files[0]); toast('Deine Originale und Änderungen vom letzten Mal sind wieder da.');
+};
+
+let queued = false;
+function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; try { paint(); } catch (e) { console.error(e); toast(e.message, true); } }); } }
+const opts = () => ({ overlay: $('#oOverlay').checked, car: $('#oCar').checked, floor: $('#oFloor').checked, rhd: $('#oRhd').checked, mask: true, yaw, pitch });
+function before() { const f = ref || F(), m = f.model.menus.find((x) => menuKey(x) === menuId); return m ? [f.model, f.base, m] : [M(), F().base, menu()]; }
+function paint() {
+  const S = M().size, c = $('#cv'), box = $('#screen'); box.style.setProperty('--ar', S.w / S.h);
+  const w = Math.min(2048, Math.max(S.w, Math.round(box.clientWidth * (devicePixelRatio || 1)))), h = Math.round((w * S.h) / S.w); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const o = { ...opts(), mark: part, markAlpha: flash };
+  if (mode !== 'old') stage.draw(M(), F().look, menu(), { ...o, clip: mode === 'split' ? [splitAt, 1] : null });
+  if (mode !== 'new') { const [m, l, x] = before(); stage.draw(m, l, x, { ...o, clip: mode === 'split' ? [0, splitAt] : null }); }
+}
+function blink() { clearInterval(blink.t); let n = 6; flash = 0.75; draw(); blink.t = setInterval(() => { flash = --n % 2 ? 0 : 0.75; if (n <= 0) { flash = 0; clearInterval(blink.t); } draw(); }, 280); }
+
+/** Auto so drehen, dass das Teil zu sehen ist (nur wenn es gerade verdeckt ist) */
+function face(m) {
+  const seen = (y) => stage.count(M(), F().look, menu(), { ...opts(), yaw: y }, m);
+  if (seen(yaw) >= 60) return;
+  const best = [0, 60, 120, 180, 240, 300].map((d) => [seen(yaw + d), yaw + d]).reduce((a, b) => (b[0] > a[0] ? b : a));
+  if (best[0]) yaw = best[1];
+}
+function render() {
+  $('#files').replaceChildren(...files.map((f, i) => el('span', { className: 'file' }, el('button', { className: 'chip', 'aria-pressed': i === cur, textContent: f.label, title: f.name, onclick: () => { go(f); render(); } }), el('button', { className: 'x', textContent: '✕', title: 'Datei entfernen', 'aria-label': f.label + ' entfernen', onclick: () => removeFile(f) }))), ref ? el('button', { className: 'chip', title: 'Vergleichsdatei entfernen', textContent: 'Vorher: ' + ref.label + ' ✕', onclick: () => { stage.free(ref.model); ref = null; render(); } }) : '');
+  const nav = $('#menu'), top = nav.scrollTop;
+  nav.replaceChildren(...M().menus.map((m) => el('button', { 'aria-current': menuKey(m) === menuKey(menu()), onclick: () => { menuId = menuKey(m); focusImg = null; if (tab !== 'parts') tab = 'menu'; render(); } }, m.label, m.overlays.some((l) => edited(F(), l.image)) ? el('i', { className: 'dot', title: 'geändert' }) : '')));
+  nav.scrollTop = top;
+  render.head(); $('#pane').replaceChildren(...{ menu: paneMenu, parts: paneParts, images: paneImages, save: paneSave }[tab]());
+  draw();
+}
+render.head = () => {
+  steps();
+  document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === tab));
+  const sp = mode === 'split'; $('#split').hidden = !sp; $('#split').style.left = splitAt * 100 + '%'; $('#split').setAttribute('aria-valuenow', Math.round(splitAt * 100));
+  $('#tagl').hidden = mode === 'new'; $('#tagl').textContent = 'Vorher' + (ref ? ': ' + ref.label : ''); $('#tagr').hidden = !sp; $('#tagr').textContent = 'Geändert';
+  $('#reset').hidden = !yaw && !pitch;
+};
+
+// ---------------------------------------------------------------- Bilder
+const isRaw = (f, path) => { const o = original(f, path); return o.ct === 0 || o.ct === 2 || !isPremultiplied(o.px); };
+function thumb(im, raw) { const c = el('canvas', { className: 'pic', width: im.w, height: im.h }); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(raw ? im.px : unpremultiply(im.px)), im.w, im.h), 0, 0); return c; }
+function download(name, data, type) { const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function setImage(path, px, ct) { mark(); keep(); const o = original(F(), path); edits.images.set(path, { w: o.w, h: o.h, px, ct, n: ++edits.n }); saved = false; render(); }
+async function decode(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (!checkPng(b)) { const p = readPng(b); if (p) return p; }
+  const bmp = await createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => { throw new Error('Dieses Bild kann der Browser nicht lesen. Nimm PNG, JPG oder WebP.'); });
+  const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+  return { w: bmp.width, h: bmp.height, px: new Uint8Array(g.getImageData(0, 0, bmp.width, bmp.height).data.buffer) };
+}
+const replaceImage = guard(async (path, file) => {
+  const o = original(F(), path), raw = isRaw(F(), path); let im = await decode(file), note = '';
+  if (o.ct > 2 && im.px.every((v, i) => i % 4 !== 3 || v === 255)) note = ' Achtung: Das Bild hat keinen durchsichtigen Hintergrund und verdeckt das Auto.';
+  let px = raw ? im.px : premultiply(im.px);
+  if (im.w !== o.w || im.h !== o.h) { note = ` Es wurde von ${im.w}×${im.h} auf ${o.w}×${o.h} angepasst.` + note; px = resize({ ...im, px }, o.w, o.h).px; }
+  if (o.ct < 3) for (let i = 3; i < px.length; i += 4) px[i] = 255;
+  let ct = o.ct, colour = false;
+  if (ct === 0 || ct === 4) for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - px[i + 1]) > 2 || Math.abs(px[i] - px[i + 2]) > 2) { colour = true; break; }
+  if (colour && !/Cubemap/.test(path)) { ct = ct === 0 ? 2 : 6; if (o.ct === 0) note += ' Das Original ist ein Graubild. Farbe braucht auf der Unit mehr Speicher.'; } else if (colour) for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = Math.round(px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
+  setImage(path, px, ct); toast(short(path) + ' ersetzt.' + note);
+});
+function imageCard(path, title) {
+  const f = F(), im = f.look.image(path), raw = isRaw(f, path), e = edited(f, path), o = original(f, path);
+  const card = el('div', { className: 'card' }, el('div', { className: 'name', textContent: title || short(path) }), el('div', { className: 'dim small', textContent: `${short(path)} · ${im.w}×${im.h} Pixel${e ? ' · geändert' : ''}` }), thumb(im, raw),
+    el('div', { className: 'row' }, el('button', { textContent: 'Bild ersetzen', onclick: () => { imgTarget = path; $('#pickimg').click(); } }), el('button', { textContent: 'PNG speichern', onclick: () => download(short(path), writePng(im.w, im.h, raw ? im.px : unpremultiply(im.px), im.ct), 'image/png') }),
+      o.ct > 2 && el('button', { textContent: 'Leeren', title: 'Bild ganz durchsichtig machen', onclick: () => setImage(path, new Uint8Array(o.w * o.h * 4), o.ct) }), e && el('button', { textContent: 'Zurücknehmen', onclick: () => { mark(); edits.images.delete(path); keep(); render(); } })),
+    el('p', { className: 'dim small', style: 'margin:10px 0 0', textContent: 'Zum Bearbeiten: PNG speichern, ändern, wieder hierher ziehen. Größe und Durchsichtigkeit beibehalten.' }));
+  dropZone(card, (l) => replaceImage(path, l[0])); return card;
+}
+function dropZone(e, f) { e.addEventListener('dragover', (v) => { v.preventDefault(); v.stopPropagation(); e.classList.add('over'); }); e.addEventListener('dragleave', () => e.classList.remove('over')); e.addEventListener('drop', (v) => { v.preventDefault(); v.stopPropagation(); e.classList.remove('over'); if (v.dataTransfer.files.length) f([...v.dataTransfer.files]); }); }
+
+function paneMenu() {
+  const m = menu(), l = overlaysOf(m, $('#oRhd').checked);
+  if (!l.length) return [el('h2', { textContent: m.label }), el('p', { className: 'dim', textContent: 'Hier zeigt das MMI nur das Auto, ohne zusätzliches Bild. Das Aussehen änderst du unter „Autoteile“.' })];
+  const seen = new Set(), users = (p) => M().menus.filter((x) => x !== m && x.overlays.some((y) => y.image === p)).map((x) => x.label);
+  return [el('h2', { textContent: m.label }), ...l.filter((x) => !seen.has(x.image) && seen.add(x.image)).flatMap((x) => { const u = users(x.image); const ret = /_RET$|Retusche/i.test(x.name); return [imageCard(x.image, ret ? 'Retusche' : x.name.replace(/_overlay/, '').replace(/_/g, ' ')), ret && el('p', { className: 'dim small', textContent: 'Kleine graue Korrekturen von Audi für das silberne Serienauto. Bei einer anderen Wagenfarbe sieht man sie als Flecken: dann „Leeren“ drücken.' }), x.light && imageCard(x.light, 'Lichtmaske'), u.length ? el('p', { className: 'dim small', textContent: 'Wird auch benutzt in: ' + u.join(', ') }) : '']; }).filter(Boolean)];
+}
+function paneImages() {
+  const all = F().k.files.filter((f) => f.type === T_IMAGE).map((f) => f.path);
+  if (focusImg && F().k.has(focusImg)) return [el('button', { textContent: '← Alle Bilder', onclick: () => { focusImg = null; render(); }, style: 'margin-bottom:12px' }), imageCard(focusImg)];
+  const list = el('div', { className: 'imgs' }), fill = (q) => list.replaceChildren(...all.filter((p) => p.toLowerCase().includes(q.toLowerCase())).map((p) => { const im = F().look.image(p), k = Math.min(1, 256 / Math.max(im.w, im.h)); return el('button', { title: p, onclick: () => { focusImg = p; render(); } }, thumb(k < 1 ? resize(im, Math.max(1, Math.round(im.w * k)), Math.max(1, Math.round(im.h * k))) : im, isRaw(F(), p)), el('span', { className: 'name', textContent: short(p) + (edited(F(), p) ? ' ●' : '') })); }));
+  fill(''); return [el('input', { id: 'search', type: 'search', placeholder: 'Bild suchen', 'aria-label': 'Bild suchen', oninput: (e) => fill(e.target.value) }), list];
+}
+
+// ---------------------------------------------------------------- Autoteile
+const hex = (v) => '#' + v.map((x) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0')).join(''), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+function setValue(path, name, v) { mark(); steps(); edits.values.set(path + '|' + name, v); saved = false; if (mode === 'old') { mode = 'new'; render.head(); } keep(); draw(); }
+function colour(path, name, label, main) {
+  const v = F().look.value(path, name); if (!v) return null;
+  let s = Math.max(...v.slice(0, 3)), c = s ? v.slice(0, 3).map((x) => x / s) : [1, 1, 1];
+  const out = el('output'), bar = el('input', { type: 'range', min: 0, max: Math.max(150, Math.ceil(s * 100)), value: s * 100, 'aria-label': label + ' Stärke', oninput: (e) => { s = e.target.value / 100; put(); }, onchange: () => render() });
+  const label2 = () => { out.textContent = Math.round(s * 100) + ' %'; bar.value = s * 100; }, put = () => { label2(); setValue(path, name, [...c.map((x) => x * s), ...v.slice(3)]); }; label2();
+  return el('div', { className: 'ctl' }, el('span', { textContent: label }), el('input', { type: 'color', value: hex(c), 'aria-label': label + ' Farbe', oninput: (e) => { const n = rgb(e.target.value), m = Math.max(...n); if (m) { c = n.map((x) => x / m); s = Math.max(s, main ? m * 0.5 : 0.25); } else s = 0; put(); }, onchange: () => render() }), bar, out);
+}
+/** Flächen eines Teils in seiner Textur (ohne Bodenspiegelung, die nutzt ein Material für alles): 1 = dieses Teil, mit 3 Pixeln Rand, soweit dort kein anderes Teil liegt */
+function area(mat, w, h) {
+  const mo = M(), key = mat + w + 'x' + h; mo.areas ||= new Map(); if (mo.areas.has(key)) return mo.areas.get(key);
+  const own = new Uint8Array(w * h), tex = mo.k.link(mat, 'Texture');
+  for (const n of mo.car) { const g = mo.mesh(n.mesh); for (const p of g.parts) {
+    const id = p.mat === mat ? 1 : p.mat && mo.k.has(p.mat) && mo.k.link(p.mat, 'Texture') === tex ? 2 : 0; if (!id) continue;
+    for (let i = 0; i < p.idx.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((j) => { const o = 8 * p.idx[i + j]; return [g.data[o + 6] * w - 0.5, (1 - g.data[o + 7]) * h - 0.5]; }), d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      const x0 = Math.floor(Math.min(a[0], b[0], c[0])), x1 = Math.ceil(Math.max(a[0], b[0], c[0])), y0 = Math.floor(Math.min(a[1], b[1], c[1])), y1 = Math.ceil(Math.max(a[1], b[1], c[1])); if (!d || x1 - x0 > w || y1 - y0 > h) continue;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d, v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d;
+        if (u >= -1e-6 && v >= -1e-6 && u + v <= 1.000001) { const q = (((y % h) + h) % h) * w + (((x % w) + w) % w); if (own[q] !== 1) own[q] = id; }
+      }
+    }
+  } }
+  for (let k = 0; k < 3; k++) { const add = []; for (let i = 0; i < own.length; i++) if (!own[i] && (own[i - 1] === 1 || own[i + 1] === 1 || own[i - w] === 1 || own[i + w] === 1)) add.push(i); for (const i of add) own[i] = 1; }
+  mo.areas.set(key, own); return own;
+}
+/** Bemalung dieses Teils aus der Textur nehmen: zurück aufs Original, mit neutral = true ohne Farbton */
+function retouch(mat, neutral) {
+  const path = M().k.images(M().k.link(mat, 'Texture'))[0]; if (!path) return;
+  const base = original(F(), path), e = edited(F(), path), from = (e || base).px, own = area(mat, base.w, base.h); let px = null;
+  for (let i = 0, d = 0; i < own.length; i++, d += 4) {
+    if (own[i] !== 1) continue;
+    let [a, b, c] = [base.px[d], base.px[d + 1], base.px[d + 2]]; const m = Math.max(a, b, c); if (neutral && m - Math.min(a, b, c) > 12) a = b = c = m;
+    if (from[d] !== a || from[d + 1] !== b || from[d + 2] !== c) { px ||= new Uint8Array(from); px[d] = a; px[d + 1] = b; px[d + 2] = c; }
+  }
+  if (!px) return;
+  mark();
+  if (px.every((x, i) => x === base.px[i])) edits.images.delete(path); else {
+    let ct = base.ct; if (ct === 0 || ct === 4) for (let i = 0; i < px.length; i += 4) if (px[i] !== px[i + 1] || px[i] !== px[i + 2]) { ct = ct ? 6 : 2; break; }
+    edits.images.set(path, { w: base.w, h: base.h, px, ct, n: ++edits.n });
+  }
+  keep(); draw();
+}
+/** eine Farbe für das ganze Teil: setzt Licht- und Schattenfarbe zusammen, so dass man sie auch sieht */
+function paint1(path, c) {
+  retouch(path, true);
+  // farbiger Glanz würde die neue Farbe verfälschen
+  for (const n of ['SpecularColor', 'CubemapColor']) { const v = F().look.value(path, n); if (v) { const m = Math.max(...v.slice(0, 3)); if (m - Math.min(...v.slice(0, 3)) > 0.02) setValue(path, n, [m, m, m, ...v.slice(3)]); } }
+  for (const [name, part] of [['Ambient', 0.9], ['Diffuse', 0.5]]) { const v = F().look.value(path, name); if (v) setValue(path, name, [...c.map((x) => x * part), ...v.slice(3)]); }
+}
+const LOOKS = { 'Schwarz glänzend': { Ambient: 0.03, Diffuse: 0.03, SpecularColor: 0.5, CubemapColor: 0.15 }, 'Schwarz matt': { Ambient: 0.05, Diffuse: 0.04, SpecularColor: 0.04, CubemapColor: 0.01 } };
+function scalar(path, name, label, max, step) {
+  const v = F().look.value(path, name); if (!v) return null; const out = el('output', { textContent: +v[0].toFixed(2) });
+  return el('div', { className: 'ctl' }, el('span', { textContent: label }), el('span'), el('input', { type: 'range', min: 0, max: Math.max(max, v[0]), step, value: v[0], 'aria-label': label, oninput: (e) => { out.textContent = e.target.value; setValue(path, name, [+e.target.value]); } }), out);
+}
+function paneParts() {
+  const list = el('div', { className: 'parts' }, M().materials.map((m) => { const d = F().look.value(m, 'Ambient') || [0, 0, 0], changed = [...edits.values.keys()].some((k) => k.startsWith(m + '|')); return el('button', { 'aria-pressed': m === part, onclick: () => { part = m; face(m); render(); blink(); } }, el('i', { className: 'sw', style: 'background:' + hex(d.slice(0, 3)) }), el('span', {}, partName(m) || short(m), partName(m) ? el('span', { className: 'dim small', textContent: '  ' + short(m) }) : ''), changed ? el('i', { className: 'dot' }) : ''); }));
+  const out = []; const m = part && F().k.has(part) && M().materials.includes(part) ? part : null;
+  if (!m) out.push(el('p', { className: 'dim', textContent: 'Klick auf eine Stelle am Auto oder wähle ein Teil aus der Liste. Es blinkt dann in der Vorschau.' }));
+  else {
+    const glass = /GlassShader/.test(m), now = F().look.value(m, 'Ambient') || [0, 0, 0], top = Math.max(...now.slice(0, 3), 0.9);
+    out.push(el('div', { className: 'card' }, el('div', { className: 'name', textContent: partName(m) || short(m) }), el('div', { className: 'dim small', textContent: short(m) }),
+      !glass && el('div', { className: 'row', style: 'margin:12px 0' }, el('label', { className: 'c big' }, el('input', { type: 'color', id: 'paint', value: hex(now.slice(0, 3).map((x) => x / top)), oninput: (e) => paint1(m, rgb(e.target.value)), onchange: () => render() }), 'Farbe wählen'),
+        ...Object.entries(LOOKS).map(([t, l]) => el('button', { textContent: t, onclick: () => { for (const [n, x] of Object.entries(l)) { const v = F().look.value(m, n); if (v) setValue(m, n, [x, x, x, ...v.slice(3)]); } render(); } }))),
+      el('div', { className: 'dim small', textContent: 'Feineinstellung' }), !glass && colour(m, 'Diffuse', 'Im Licht', true), !glass && colour(m, 'Ambient', 'Im Schatten', true), colour(m, 'SpecularColor', 'Glanzlicht'), scalar(m, 'SpecularExponent', 'Glanzschärfe', 150, 0.5), colour(m, 'CubemapColor', 'Spiegelung'), glass && scalar(m, 'BlendIntensity', 'Deckkraft', 1, 0.01),
+      el('div', { className: 'row', style: 'margin-top:12px' }, el('button', { textContent: 'Teil zeigen', onclick: blink }), [...edits.values.keys()].some((k) => k.startsWith(m + '|')) && el('button', { textContent: 'Zurücknehmen', onclick: () => { mark(); for (const k of [...edits.values.keys()]) if (k.startsWith(m + '|')) edits.values.delete(k); if (!glass) retouch(m, false); keep(); render(); } })),
+      (() => { const t = F().k.images(F().k.link(m, 'Texture'))[0]; return !glass && t ? el('p', { className: 'dim small', style: 'margin:12px 0 0' }, 'Textur: ', el('button', { textContent: short(t), onclick: () => { focusImg = t; tab = 'images'; render(); } })) : ''; })()));
+  }
+  return [...out, el('h2', { textContent: 'Teile' }), list];
+}
+
+// ---------------------------------------------------------------- Speichern
+const packed = new WeakMap();
+function pngs(f, only) { const o = new Map(); for (const [p, e] of only || f.edits.images) { if (!f.k.has(p)) continue; const i = pngInfo(f.k.body(p)); if (i.w !== e.w || i.h !== e.h) { o.skipped = [...(o.skipped || []), short(p)]; continue; } let c = packed.get(e); if (!c) packed.set(e, (c = writePng(e.w, e.h, e.px, e.ct))); o.set(p, c); } return o; }
+const save = guard(async (blank) => {
+  toast('Datei wird gebaut und geprüft …'); await new Promise((r) => setTimeout(r, 60));
+  results = family().map((f) => {
+    let im = null;
+    if (blank) { im = new Map(); for (const l of f.model.layers) if (l !== f.model.mask) { const o = original(f, l.image); if (o.ct > 2) im.set(l.image, { w: o.w, h: o.h, ct: o.ct, px: new Uint8Array(o.w * o.h * 4) }); } }
+    const p = pngs(f, im), r = f.k.build(p, blank ? new Map() : f.edits.values); return { name: f.name, fam: f.fam, blank, ...r, skipped: p.skipped };
+  });
+  for (const r of results) { download(r.name, r.bytes, 'application/octet-stream'); await new Promise((x) => setTimeout(x, 400)); r.size = r.bytes.length; r.bytes = null; }
+  if (!blank) saved = true;
+  toast('Gespeichert. Die Dateien liegen im Download-Ordner.'); render();
+});
+function paneSave() {
+  const mine = family(), ni = edits.images.size, parts = new Set([...edits.values.keys()].map((k) => k.split('|')[0])), out = [el('h2', { textContent: 'Neue kzb speichern' + (MODELS[F().fam] ? ' für ' + MODELS[F().fam] : '') })];
+  out.push(ni || parts.size ? el('details', { style: 'margin-bottom:14px' }, el('summary', { textContent: `${ni} Bilder und ${parts.size} Teile geändert` }), el('ul', { className: 'log' }, [...edits.images.keys()].map((p) => el('li', { textContent: 'Bild: ' + short(p) })), [...parts].map((p) => el('li', { textContent: 'Teil: ' + (partName(p) || short(p)) })))) : el('p', { className: 'dim', textContent: 'Noch nichts geändert.' }));
+  const fix = mine.some((f) => f.k.files.some((e) => e.wrong));
+  out.push(el('button', { className: 'main', disabled: !ni && !parts.size && !fix, textContent: mine.length > 1 ? `${mine.length} Dateien speichern` : 'Datei speichern', onclick: () => save(false) }));
+  if (mine.length > 1) out.push(el('p', { className: 'dim small', style: 'margin-top:8px', textContent: 'Deine Änderungen kommen in: ' + mine.map((f) => f.name).join(', ') }));
+  if (ni || parts.size) out.push(el('p', { style: 'margin-top:10px' }, el('button', { textContent: 'Alle Änderungen verwerfen', onclick: () => { if (!confirm('Alle Änderungen an diesem Modell verwerfen? Danach siehst du wieder das Original. Mit „Rückgängig“ holst du sie zurück, solange das Fenster offen ist.')) return; mark(); edits.images.clear(); edits.values.clear(); results = []; keep(); render(); } })));
+  for (const r of results) {
+    out.push(el('div', { className: 'card', style: 'margin-top:14px' }, el('div', { className: 'name', textContent: r.name + (r.blank ? ' (ohne Menübilder)' : '') }), el('p', { className: 'small', textContent: `Bilder am alten Platz: ${r.log.filter((l) => l.how === 'ersetzt').length} · angehängt: ${r.log.filter((l) => l.how === 'angehängt').length} · geänderte Werte: ${r.log.filter((l) => l.value).length} · korrigierte Längen: ${r.log.filter((l) => l.how === 'Länge korrigiert').length}` }),
+      r.grown > 500000 && el('div', { className: 'warn', textContent: `Die Datei ist ${kb(r.grown)} größer geworden. Teste sie zuerst auf der Bench: Eine große angehängte Textur hat die HMI schon einmal abstürzen lassen.` }),
+      r.skipped && el('div', { className: 'warn', textContent: 'Nicht übernommen, weil die Bildgröße in dieser Datei anders ist: ' + r.skipped.join(', ') }),
+      el('div', { className: 'small', textContent: 'Prüfsumme auf der Unit (cksum):' }), el('pre', { textContent: `${r.cksum} ${r.size} ${r.name}` })));
+  }
+  out.push(el('div', { className: 'card', style: 'margin-top:14px' }, el('div', { className: 'name', textContent: 'Originale' }), el('p', { className: 'dim small', textContent: 'Das Programm merkt sich deine Originale und Änderungen in diesem Browser. Gespeichert wird immer aus dem Original plus Änderungen. Hast du schon eine bearbeitete kzb? Zieh sie ins Fenster, dann werden ihre Änderungen übernommen.' }),
+    el('div', { className: 'row' }, el('button', { textContent: 'Aus bearbeiteter kzb übernehmen', onclick: () => $('#pick').click() }), el('button', { textContent: 'Dateien vergessen', onclick: async () => { if (!confirm('Originale und Änderungen aus diesem Browser löschen? Die Dateien auf deinem PC bleiben.')) return; clearTimeout(keep.t); await store('readwrite', (o) => o.clear()); saved = true; location.reload(); } }))));
+  out.push(el('p', { className: 'dim small', style: 'margin-top:14px', textContent: 'Vor dem Einspielen: Original auf der Unit sichern, nach dem Kopieren cksum vergleichen, dann sync und stromlos neu starten.' }),
+    el('details', {}, el('summary', { textContent: 'Testversion ohne Menübilder' }), el('p', { className: 'dim small', style: 'margin:8px 0', textContent: 'Speichert die Dateien dieses Modells mit durchsichtigen Menübildern, um auf der Unit nur das Auto zu sehen. Deine Änderungen sind darin nicht enthalten.' }), el('button', { textContent: 'Leere Version speichern', onclick: () => save(true) })));
+  return out;
+}
+
+// ---------------------------------------------------------------- Bedienung
+$('#pick').onchange = (e) => { load([...e.target.files]); e.target.value = ''; };
+$('#pickref').onchange = guard(async (e) => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; const n = open(x.name, new Uint8Array(await x.arrayBuffer())); if (ref) stage.free(ref.model); ref = n; mode = 'split'; render(); });
+$('#pickimg').onchange = (e) => { const x = e.target.files[0]; e.target.value = ''; if (x && imgTarget) replaceImage(imgTarget, x); };
+$('#more').onclick = () => $('#pick').click(); $('#ref').onclick = () => $('#pickref').click();
+$('#drop').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#pick').click(); } };
+dropZone($('#drop'), load); addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); const l = [...e.dataTransfer.files].filter((f) => /\.(kzb|bak)$/i.test(f.name)); if (l.length) load(l); });
+$('#mode').onclick = (e) => { if (e.target.dataset.m) { mode = e.target.dataset.m; render(); } }; $('#tabs').onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; focusImg = null; render(); } };
+for (const s of ['#oOverlay', '#oCar', '#oFloor', '#oRhd']) $(s).onchange = render;
+$('#undo').onclick = () => step('undo', 'redo'); $('#redo').onclick = () => step('redo', 'undo');
+addEventListener('keydown', (e) => { if (!(e.ctrlKey || e.metaKey) || e.target.type === 'search' || !files.length) return; const k = e.key.toLowerCase(); if (k === 'z' && !e.shiftKey) { e.preventDefault(); step('undo', 'redo'); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); step('redo', 'undo'); } });
+$('#reset').onclick = () => { yaw = pitch = 0; render(); };
+$('#shot').onclick = () => { flash = 0; paint(); $('#cv').toBlob((b) => download(menu().label.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.png', b, 'image/png')); };
+$('#all').onclick = async () => {
+  const g = $('#grid'); if (!g.hidden) { g.hidden = true; $('#all').textContent = 'Übersicht'; return; }
+  g.hidden = false; $('#all').textContent = 'Übersicht schließen'; g.replaceChildren(); const S = M().size, keep = menuId;
+  for (const m of M().menus) {
+    if (g.hidden) break;
+    const [mo, lo, mm] = mode === 'old' ? (menuId = menuKey(m), before()) : [M(), F().look, m]; menuId = keep;
+    stage.draw(mo, lo, mm, { ...opts(), yaw: 0, pitch: 0 });
+    const x = 0.34, c = el('canvas', { width: 420, height: Math.round((420 * S.h) / (S.w * (1 - x))) }); c.getContext('2d').drawImage($('#cv'), $('#cv').width * x, 0, $('#cv').width * (1 - x), $('#cv').height, 0, 0, c.width, c.height);
+    g.append(el('button', { onclick: () => { menuId = menuKey(m); tab = 'menu'; render(); scrollTo({ top: 0, behavior: 'smooth' }); } }, c, el('span', { textContent: m.label }))); await new Promise((r) => setTimeout(r));
+  }
+  draw();
+};
+{ let d = null; const c = $('#cv');
+  c.onpointerdown = (e) => { d = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 5) d.moved = true; if (d.moved) { yaw = d.yaw + dx * 0.4; pitch = Math.max(-25, Math.min(40, d.pitch + dy * 0.12)); $('#reset').hidden = false; draw(); } };
+  c.onpointerup = (e) => { if (d && !d.moved) { const r = c.getBoundingClientRect(), S = M().size, hit = stage.pick(M(), F().look, menu(), opts(), ((e.clientX - r.left) / r.width) * S.w, ((e.clientY - r.top) / r.height) * S.h); if (hit) { part = hit; tab = 'parts'; render(); blink(); } else draw(); } d = null; };
+  c.onpointercancel = () => (d = null);
+  const s = $('#split'), move = (x) => { splitAt = Math.max(0.36, Math.min(1, x)); s.style.left = splitAt * 100 + '%'; draw(); }; let on = false;
+  s.onpointerdown = (e) => { on = true; s.setPointerCapture(e.pointerId); }; s.onpointermove = (e) => { if (on) { const r = $('#screen').getBoundingClientRect(); move((e.clientX - r.left) / r.width); } }; s.onpointerup = () => (on = false);
+  s.onkeydown = (e) => { if (e.key === 'ArrowLeft') move(splitAt - 0.02); if (e.key === 'ArrowRight') move(splitAt + 0.02); }; }
+addEventListener('resize', () => files.length && draw());
+addEventListener('beforeunload', (e) => { if (!saved) e.preventDefault(); });
+restore().catch((e) => { console.error(e); toast('Die gemerkten Dateien ließen sich nicht laden: ' + e.message, true); });
+
+})();</script></body></html>

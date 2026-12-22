@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MMI CarMenu Editor</title><style>/*CSS*/</style></head>
+<body>
+<header><h1>MMI CarMenu Editor<small>Fahrzeugmenüs ansehen, umfärben, speichern</small></h1><div id="files" class="row"></div><span class="grow"></span>
+<button id="more" hidden>kzb laden</button><button id="ref" hidden>Vergleichsdatei laden</button></header>
+<input type="file" id="pick" accept=".kzb,.bak" multiple hidden><input type="file" id="pickref" accept=".kzb,.bak" hidden><input type="file" id="pickimg" accept="image/*" hidden>
+<section id="start"><h2>Sieh dir deine Fahrzeugmenüs an, bevor du sie auf die Unit spielst</h2>
+<p>Lade die originale <b>CARMENU_….kzb</b> aus deinem MIB2 High. Das Programm merkt sie sich, du änderst nur noch und bekommst die fertige Datei. Es liest Auto, Licht, Kamera und alle Menübilder aus der Datei und zeichnet jedes Menü wie im MMI.</p>
+<label class="drop" id="drop" for="pick" tabindex="0"><b>Originale kzb hierher ziehen oder auswählen</b><br><span class="dim">Lade beide Varianten zusammen, zum Beispiel AU426 und AU426_9. Eine schon bearbeitete kzb ziehst du danach dazu.</span></label>
+<p class="dim small">Alles läuft in diesem Browser. Es wird nichts hochgeladen, und deine Originaldatei bleibt unverändert. Die Datei liegt auf der Unit in /eso/hmi/lsd/kzbs/HMISystemEvoHigh/.</p></section>
+<main id="app" hidden><div class="stage">
+<div class="screen" id="screen"><canvas id="cv" aria-label="Vorschau des Menüs"></canvas><div class="split" id="split" role="slider" aria-label="Vergleichslinie" tabindex="0" hidden></div><span class="tag" id="tagl" style="left:37%" hidden></span><span class="tag" id="tagr" style="right:8px" hidden></span><nav class="menu" id="menu" aria-label="Menüs"></nav></div>
+<div class="bar"><div class="seg" id="mode"><button data-m="new">Geändert</button><button data-m="old">Vorher</button><button data-m="split">Geteilt</button></div>
+<label class="c"><input type="checkbox" id="oOverlay" checked>Menübild</label><label class="c"><input type="checkbox" id="oCar" checked>Auto</label><label class="c"><input type="checkbox" id="oFloor" checked>Boden</label><label class="c"><input type="checkbox" id="oRhd">Rechtslenker</label>
+<span class="grow"></span><button id="undo" title="Strg+Z" disabled>Rückgängig</button><button id="redo" title="Strg+Y" disabled>Wiederholen</button><button id="reset" hidden>Ansicht zurücksetzen</button><button id="all">Übersicht</button><button id="shot">Bild speichern</button></div>
+<p class="dim small" style="margin:12px 10px">Ziehen dreht das Auto, dabei ist das Menübild ausgeblendet. Ein Klick auf das Auto zeigt, zu welchem Teil die Stelle gehört.</p>
+<div class="grid" id="grid" hidden></div></div>
+<aside><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="menu">Menübild</button><button role="tab" data-t="parts">Autoteile</button><button role="tab" data-t="images">Alle Bilder</button><button role="tab" data-t="save">Speichern</button></div><div class="pane" id="pane"></div></aside></main>
+<div id="toast" role="status" hidden></div>
+<script>/*JS*/</script></body></html>
