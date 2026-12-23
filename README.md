@@ -2,9 +2,9 @@
 
 Fahrzeugmenüs ansehen, umfärben, speichern. Zeigt die Fahrzeugmenüs und Audi Drive Select aus einer `CARMENU_….kzb` so an, wie das MMI sie zeichnet, und speichert Änderungen als neue kzb. Läuft komplett im Browser, ohne Installation und ohne Upload.
 
-> **Beta.** Am PC mit allen Modellen unten geprüft. **Eine gespeicherte Datei lief noch auf keiner echten Unit.** Spiel sie nur ein, wenn du per SSH auf die Unit kommst und das Original zurückspielen kannst. Rückmeldungen bitte als [Issue](../../issues/new/choose).
+> **Beta.** Am PC mit allen Modellen unten geprüft. **Auf einer echten Q5-Unit (P5092) läuft eine Datei mit geänderter Wagenfarbe.** Geänderte Menübilder und die anderen Modelle sind noch nicht auf einer Unit getestet. Spiel eine Datei nur ein, wenn du per SSH auf die Unit kommst und das Original zurückspielen kannst. Rückmeldungen bitte als [Issue](../../issues/new/choose).
 >
-> **English:** Browser tool that previews and edits the MIB2 High car menu (`CARMENU_….kzb`) offline. Beta: tested on PC only, no saved file has run on a real unit yet. The interface is German for now. Feedback in English is welcome.
+> **English:** Browser tool that previews and edits the MIB2 High car menu (`CARMENU_….kzb`) offline. Beta: a file with a changed paint color runs on a real Q5 unit (P5092). Changed menu images and the other models have only been tested on PC. The interface is German for now. Feedback in English is welcome.
 
 **Auf eigenes Risiko.** Kein Produkt von Audi. In diesem Repo liegen keine Audi-Dateien: Jeder lädt die kzb aus seinem eigenen Auto.
 
