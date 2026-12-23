@@ -1,0 +1,5 @@
+# Dateien von Audi gehören nicht ins Repo
+*.kzb
+*.bak
+*.neu
+__pycache__/
