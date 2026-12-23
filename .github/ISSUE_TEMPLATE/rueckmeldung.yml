@@ -1,0 +1,32 @@
+name: Rückmeldung / Feedback
+description: Hat es geklappt? Was sieht anders aus? / Did it work? What looks different?
+body:
+  - type: markdown
+    attributes:
+      value: "Bitte **keine kzb-Dateien** hochladen. / Please **do not upload kzb files**."
+  - type: input
+    id: modell
+    attributes: { label: "Modell und Datei / Car and file", placeholder: "A4 Avant, CARMENU_AU492.kzb" }
+    validations: { required: true }
+  - type: input
+    id: firmware
+    attributes: { label: "Firmware", placeholder: "MHI2Q_ER_AU..._P5092" }
+  - type: dropdown
+    id: stand
+    attributes:
+      label: "Wie weit getestet? / How far did you test?"
+      options: ["Nur Vorschau am PC / Preview on PC only", "Auf einer Bench-Unit / On a bench unit", "Im Auto / In the car"]
+    validations: { required: true }
+  - type: dropdown
+    id: start
+    attributes:
+      label: "Startet die Unit sauber? / Does the unit boot fine?"
+      options: ["Nicht eingespielt / Not installed", "Ja / Yes", "Nein, Absturz oder Neustart / No, crash or reboot"]
+    validations: { required: true }
+  - type: textarea
+    id: text
+    attributes: { label: "Was hast du geändert, was ist passiert? / What did you change, what happened?" }
+    validations: { required: true }
+  - type: textarea
+    id: bilder
+    attributes: { label: "Screenshot der Unit und Bild aus der Vorschau / Unit screenshot and preview image" }
