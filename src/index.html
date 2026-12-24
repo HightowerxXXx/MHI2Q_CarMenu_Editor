@@ -3,10 +3,10 @@
 <body>
 <header><h1>MMI CarMenu Editor<small>Fahrzeugmenüs ansehen, umfärben, speichern</small></h1><div id="files" class="row"></div><span class="grow"></span>
 <button id="more" hidden>kzb laden</button><button id="ref" hidden>Vergleichsdatei laden</button></header>
-<input type="file" id="pick" accept=".kzb,.bak" multiple hidden><input type="file" id="pickref" accept=".kzb,.bak" hidden><input type="file" id="pickimg" accept="image/*" hidden>
+<input type="file" id="pick" accept=".kzb,.bak" multiple hidden><input type="file" id="pickref" accept=".kzb,.bak" hidden><input type="file" id="pickimg" accept="image/*" hidden><input type="file" id="pickbg" accept="image/*" hidden>
 <section id="start"><h2>Sieh dir deine Fahrzeugmenüs an, bevor du sie auf die Unit spielst</h2>
 <p>Lade die originale <b>CARMENU_….kzb</b> aus deinem MIB2 High. Das Programm merkt sie sich, du änderst nur noch und bekommst die fertige Datei. Es liest Auto, Licht, Kamera und alle Menübilder aus der Datei und zeichnet jedes Menü wie im MMI.</p>
-<label class="drop" id="drop" for="pick" tabindex="0"><b>Originale kzb hierher ziehen oder auswählen</b><br><span class="dim">Lade beide Varianten zusammen, zum Beispiel AU426 und AU426_9. Eine schon bearbeitete kzb ziehst du danach dazu.</span></label>
+<label class="drop" id="drop" for="pick" tabindex="0"><b>Originale kzb hierher ziehen oder auswählen</b><br><span class="dim">Lade beide Varianten zusammen, zum Beispiel AU426 und AU426_9. Für das Auto im Hauptmenü-Ring zusätzlich MAINWIZARD_….kzb. Eine schon bearbeitete kzb ziehst du danach dazu.</span></label>
 <p class="dim small">Alles läuft in diesem Browser. Es wird nichts hochgeladen, und deine Originaldatei bleibt unverändert. Die Datei liegt auf der Unit in /eso/hmi/lsd/kzbs/HMISystemEvoHigh/.</p></section>
 <main id="app" hidden><div class="stage">
 <div class="screen" id="screen"><canvas id="cv" aria-label="Vorschau des Menüs"></canvas><div class="split" id="split" role="slider" aria-label="Vergleichslinie" tabindex="0" hidden></div><span class="tag" id="tagl" style="left:37%" hidden></span><span class="tag" id="tagr" style="right:8px" hidden></span><nav class="menu" id="menu" aria-label="Menüs"></nav></div>
@@ -16,5 +16,6 @@
 <p class="dim small" style="margin:12px 10px">Ziehen dreht das Auto, dabei ist das Menübild ausgeblendet. Ein Klick auf das Auto zeigt, zu welchem Teil die Stelle gehört.</p>
 <div class="grid" id="grid" hidden></div></div>
 <aside><div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="menu">Menübild</button><button role="tab" data-t="parts">Autoteile</button><button role="tab" data-t="images">Alle Bilder</button><button role="tab" data-t="save">Speichern</button></div><div class="pane" id="pane"></div></aside></main>
+<footer class="free"><b>Dieses Programm ist kostenlos.</b> Das Original gibt es nur hier: <a href="https://github.com/HightowerxXXx/MHI2Q_CarMenu_Editor" target="_blank" rel="noopener">github.com/HightowerxXXx/MHI2Q_CarMenu_Editor</a>. Hast du dafür bezahlt, wurdest du abgezockt. <span lang="en">This tool is free. If you paid for it, you got scammed.</span></footer>
 <div id="toast" role="status" hidden></div>
 <script>/*JS*/</script></body></html>

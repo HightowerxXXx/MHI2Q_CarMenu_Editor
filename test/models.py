@@ -12,8 +12,11 @@ with sync_playwright() as p:
     g=page(); g.set_input_files('#pick',L); g.wait_for_selector('#menu button',timeout=60000); g.wait_for_timeout(3000)
     chips=g.locator('#files .chip').all_inner_texts(); print(chips); tiles=[]
     for i,t in enumerate([x for x in chips if not x.endswith('_9')]):
-        g.get_by_role('button',name=t,exact=True).click(); g.get_by_role('button',name='Fahrzeuginfo',exact=True).click(); g.click('[data-t=parts]'); names=g.locator('.parts button').all_inner_texts()
-        g.locator('.parts button',has_text='Karosserie').click(); g.locator('#paint').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}",COL[i]); g.wait_for_timeout(2100)
+        g.get_by_role('button',name=t,exact=True).click(); g.get_by_role('button',name='Fahrzeuginfo',exact=True).click(); g.click('[data-t=parts]'); names=[g.locator('.pane h2').last.inner_text()]
+        g.locator('#allpaint').click(); g.locator('#paint').evaluate("(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}",COL[i]); g.wait_for_timeout(2100)
+        g.fill('#findpart','Scheinwerfer: '); g.locator('.parts button.all').click(); g.wait_for_timeout(2100); g.get_by_role('button',name='Schwarz glänzend').click(); g.fill('#findpart',''); g.wait_for_timeout(300)
+        if g.locator('#reset').is_visible(): g.click('#reset')
+        g.wait_for_timeout(300)
         im=Image.open(io.BytesIO(base64.b64decode(g.evaluate("document.querySelector('#cv').toDataURL().split(',')[1]")))).convert('RGB'); tiles.append(im.crop((680,150,im.width,im.height)))
         g.click('[data-t=save]'); n=len(dl); g.locator('button.main').click(); g.wait_for_selector('.pane pre',timeout=120000); g.wait_for_timeout(700); print(t,'|',g.locator('.pane .card').first.inner_text().replace('\n',' ')[:260],'|',len(dl)-n,'Dateien |',[x.replace('\n',' ') for x in names])
     g.screenshot(path=Z+'/seite.png'); g.wait_for_timeout(1500); g.close(); g=page(); g.wait_for_selector('#menu button',timeout=60000); g.wait_for_timeout(1500)

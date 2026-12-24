@@ -10,9 +10,9 @@ with sync_playwright() as p:
     g.goto('file://'+D+'/index.html'); g.set_input_files('#pick',sys.argv[1]); g.wait_for_selector('#menu button')
     def shot(): g.wait_for_timeout(250); return np.array(Image.open(io.BytesIO(base64.b64decode(g.evaluate("document.querySelector('#cv').toDataURL().split(',')[1]")))).convert('RGB')).astype(int)
     for view in sys.argv[2:] or ['Fahrzeuginfo','Side Assist']:
-        g.get_by_role('button',name=view,exact=True).click(); g.click('[data-t=parts]'); n=g.locator('.parts button').count()
-        for i in range(n):
-            g.locator('.parts button').nth(i).click(); g.wait_for_timeout(2100); name=g.locator('.card .name').first.inner_text(); out=[]
+        g.get_by_role('button',name=view,exact=True).click(); g.click('[data-t=parts]'); names=['Tür vorn links','Motorhaube','Scheinwerferglas links','Reifen vorn links','Grillrahmen']
+        for n in names:
+            g.fill('#findpart',n); g.locator('.parts button',has_text=n).last.click(); g.wait_for_timeout(2100); name=g.locator('.card .name').first.inner_text(); out=[]
             for j in range(g.locator('.ctl input').count()):
                 e=g.locator('.ctl input').nth(j); lab=e.get_attribute('aria-label'); old=e.input_value(); a=shot()
                 new='#ff0000' if e.get_attribute('type')=='color' else str(float(e.get_attribute('max')) if float(old)<float(e.get_attribute('max'))/2 else 0)

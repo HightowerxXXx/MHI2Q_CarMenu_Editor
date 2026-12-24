@@ -52,7 +52,7 @@ function readPng(b) {
   return { w, h, ct, px };
 }
 /** RGBA -> PNG im Farbtyp ct (0 grau, 2 RGB, 4 grau+Alpha, 6 RGBA), stark komprimiert */
-function writePng(w, h, px, ct) {
+function writePng(w, h, px, ct, quick) {
   const n = CH[ct], S = w * n, src = new Uint8Array(S * h);
   for (let i = 0, d = 0; i < w * h; i++) {
     const s = 4 * i;
@@ -77,7 +77,7 @@ function writePng(w, h, px, ct) {
     }
     return fflate.zlibSync(out, { level: 9, mem: 12 });
   };
-  const z = (w * h > 600000 ? ['auto', 4] : ['auto', 0, 1, 2, 3, 4]).map(make).reduce((a, b) => (b.length < a.length ? b : a));
+  const z = (quick ? ['auto', 0] : w * h > 600000 ? ['auto', 4] : ['auto', 0, 1, 2, 3, 4]).map(make).reduce((a, b) => (b.length < a.length ? b : a));
   const out = new Uint8Array(8 + 25 + 12 + z.length + 12), v = new DataView(out.buffer);
   out.set(SIG);
   let o = 8;

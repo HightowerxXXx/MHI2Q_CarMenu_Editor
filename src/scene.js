@@ -9,6 +9,9 @@ function matrix({ s = [1, 1, 1], r = [0, 0, 0], t = [0, 0, 0] }) {
     (cz * sy * sx - sz * cx) * s[1], (sz * sy * sx + cz * cx) * s[1], cy * sx * s[1], 0,
     (cz * sy * cx + sz * sx) * s[2], (sz * sy * cx - cz * sx) * s[2], cy * cx * s[2], 0, t[0], t[1], t[2], 1]);
 }
+/** Drehung um eine freie Achse (Winkel in Grad) */
+function around([x, y, z], deg) { const c = Math.cos(deg * rad), s = Math.sin(deg * rad), t = 1 - c; return new Float32Array([t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1]); }
+const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const point = (m, p) => [0, 1, 2].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
 function rigidInverse(m) {
   const o = new Float32Array(16); o[15] = 1;
@@ -18,7 +21,7 @@ function rigidInverse(m) {
 function frustum(l, r, b, t, n, f) { return new Float32Array([2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]); }
 
 const LABELS = {
-  '0_Default_Position': 'Startseite', Aussenbeleuchtung: 'Außenbeleuchtung', Ambientebeleuchtung: 'Ambientebeleuchtung', AmbientlightWizard: 'Ambientebeleuchtung: Farben', Sitze: 'Sitze',
+  '0_Default_Position': 'Suche', Aussenbeleuchtung: 'Außenbeleuchtung', Ambientebeleuchtung: 'Ambientebeleuchtung', AmbientlightWizard: 'Ambientebeleuchtung: Farben', Sitze: 'Sitze',
   Einparkhilfe: 'Einparkhilfe', ACC: 'ACC', Abstandwarner: 'Abstandswarnung', Stauassistenz: 'Stauassistent', Lane_Assist: 'Lane Assist', Audi_Sideassist: 'Side Assist', Audi_Pre_Sense: 'pre sense',
   Nachtsichtassistenz: 'Nachtsicht', Verkehrszeichen: 'Verkehrszeichen', Tempowarnung: 'Tempowarnung', PEA: 'Effizienzassistent', Pausenempfehlung: 'Pausenempfehlung', HUD: 'Head-up-Display',
   Belegung_Lenkradtaste: 'Lenkradtaste', Feedback_Fahrpedal: 'Feedback Fahrpedal', Fahrschulmodus: 'Fahrschulmodus', Umluftautomatik: 'Umluftautomatik', Zuheizer: 'Zuheizer', Fussraumtemperatur: 'Fußraumtemperatur',
@@ -91,7 +94,6 @@ class Model {
     this.car = this.nodes(inst(this.sceneCar)); this.mirror = inst(this.sceneGrid) ? this.nodes(inst(this.sceneGrid)) : [];
     this.carInst = inst(this.sceneCar); this.mirrorInst = inst(this.sceneGrid);
     this.cam = this.camera(this.sceneCar, /masterCam$/); this.dcam = this.sceneDrive && this.camera(this.sceneDrive, /camera$/i, /overlay/);
-    this.materials = [...new Set(this.car.flatMap((n) => this.mesh(n.mesh).parts.map((p) => p.mat)))].filter((m) => m && k.has(m) && k.props(m).has('Diffuse'));
     this.eye = this.cam.t;
   }
   camera(scene, re, not = /^$/) {
@@ -213,7 +215,7 @@ class Stage {
       gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
       [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); });
       const all = new Uint32Array(m.parts.reduce((s, p) => s + p.idx.length, 0)); let at = 0;
-      const parts = m.parts.map((p) => { all.set(p.idx, at); at += p.idx.length; return { mat: p.mat, n: p.idx.length, off: 4 * (at - p.idx.length) }; });
+      const parts = m.parts.map((p) => { all.set(p.idx, at); at += p.idx.length; return { mat: p.mat, key: p.key, n: p.idx.length, off: 4 * (at - p.idx.length) }; });
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
       g.mesh.set(path, { vao, bufs, parts });
     }
@@ -232,8 +234,8 @@ class Stage {
         for (const part of m.parts) {
           const mat = part.mat, isGlass = /\/GlassShader\//.test(mat);
           if (isGlass !== glass || (glass && o.solid)) continue;
-          if (o.ids) { const id = model.materials.indexOf(mat) + 1; gl.uniform1i(u.uKind, 3); gl.uniform4f(u.uMark, id / 255, 0, 0, 1); } else {
-            const val = (nm, d) => look.value(mat, nm) || d, lit = k.props(mat).has('Diffuse');
+          if (o.ids) { const id = model.index.get(part.key) + 1 || 0; gl.uniform1i(u.uKind, 3); gl.uniform4f(u.uMark, (id & 255) / 255, (id >> 8) / 255, 0, 1); } else {
+            const val = (nm, d) => look.value(mat, nm, part.key) || d, lit = k.props(mat).has('Diffuse');
             gl.uniform1i(u.uKind, isGlass ? 0 : lit ? 1 : 2);
             if (lit) {
               gl.uniform3fv(u.uAmb, val('Ambient', [0, 0, 0]).slice(0, 3)); gl.uniform3fv(u.uDif, val('Diffuse', [1, 1, 1]).slice(0, 3)); gl.uniform3fv(u.uSpec, val('SpecularColor', [0, 0, 0]).slice(0, 3));
@@ -241,12 +243,14 @@ class Stage {
               gl.uniform1fv(u.uLA, isGlass ? [val('lightConstant0', [1])[0], val('lightConstant1', [1])[0]] : L.map((l) => l.att));
               gl.uniform3fv(u.uRA, n.bound && view.ra ? view.ra(n, isGlass) : val(isGlass ? 'GlassReflectionAdjustment' : 'ReflectionAdjustment', [0, 0, 0]).slice(0, 3));
             }
-            const hit = o.mark === mat; gl.uniform4f(u.uMark, 0.1, 0.95, 1, hit ? o.markAlpha : 0);
+            const hit = o.mark?.has(part.key); gl.uniform4f(u.uMark, 0.1, 0.95, 1, hit ? o.markAlpha : 0);
             // erst alle Texturen anlegen, dann binden: das Anlegen verstellt die Bindungen
             const t = this.tex(model, look, k.images(k.link(mat, 'Texture'))[0], true), c = this.cube(model, look, k.link(mat, 'TextureCube'));
             gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_CUBE_MAP, c); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
           }
           gl.drawElements(gl.TRIANGLES, part.n, gl.UNSIGNED_INT, part.off);
+          // Präsentationsbild: Scheiben leicht getönt, sonst wirkt der helle Innenraum milchig
+          if (o.dusk && isGlass && /^(Frontscheibe|Heckscheibe|Scheibe|Seitenscheibe)/.test(model.byKey?.get(part.key)?.name || '')) { gl.uniform1i(u.uKind, 3); gl.uniform4f(u.uMark, 0, 0, 0, o.dusk); gl.drawElements(gl.TRIANGLES, part.n, gl.UNSIGNED_INT, part.off); }
         }
       }
     }
@@ -269,22 +273,30 @@ class Stage {
   /** ein Menü zeichnen; o: {overlay, car, floor, mask, rhd, yaw, pitch, mark, markAlpha, clip:[x0,x1] Anteil der Breite} */
   draw(model, look, menu, o) {
     const gl = this.gl, C = this.canvas, S = model.size;
-    if (!o.ids) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, C.width, C.height); }
+    if (!o.ids && !o.fbo) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, C.width, C.height); }
     gl.enable(gl.SCISSOR_TEST);
-    const W = o.ids ? S.w : C.width, H = o.ids ? S.h : C.height, [c0, c1] = o.clip || [0, 1], sc = (x0, x1) => { const a = Math.round(Math.max(c0, x0) * W), b = Math.round(Math.min(c1, x1) * W); gl.scissor(a, 0, Math.max(0, b - a), H); };
+    const W = o.ids || o.fbo ? S.w : C.width, H = o.ids || o.fbo ? S.h : C.height, [c0, c1] = o.clip || [0, 1], sc = (x0, x1) => { const a = Math.round(Math.max(c0, x0) * W), b = Math.round(Math.min(c1, x1) * W); gl.scissor(a, 0, Math.max(0, b - a), H); };
     sc(0, 1); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    (menu.kind === 'drive' ? this.drawDrive : this.drawMenu).call(this, model, look, menu, o, sc);
+    (menu.kind === 'drive' ? this.drawDrive : menu.kind === 'ring' ? this.drawRing : menu.kind === 'show' ? this.drawShow : this.drawMenu).call(this, model, look, menu, o, sc);
     gl.disable(gl.SCISSOR_TEST);
   }
+  /** Lage des Autos samt Boden: gedreht um seine Hochachse, gekippt zum Betrachter hin */
+  placed(model, menu, yaw = 0, pitch = 0) {
+    const drive = menu.kind !== 'menu', v = drive ? null : model.pose(menu).CarmenueObjects, t = v ? [v.tx, v.ty, v.tz] : [0, 0, 0], own = drive ? matrix({ r: [0, model.ds.turn + yaw, 0] }) : matrix({ r: [v?.rx || 0, (v?.ry || 0) + yaw, v?.rz || 0] });
+    if (!pitch) return mul(matrix({ t }), own);
+    const up = unit([own[4], own[5], own[6]]), eye = (drive ? model.dcam : model.cam).t, side = unit(cross(up, unit(eye.map((x, i) => x - t[i])))); return mul(matrix({ t }), mul(around(side, pitch), own));
+  }
+  /** erlaubte Kippwinkel: der Blick bleibt über dem Boden und unter senkrecht von oben */
+  tilt(model, menu, yaw) { const m = this.placed(model, menu, yaw), eye = (menu.kind !== 'menu' ? model.dcam : model.cam).t, d = unit([0, 1, 2].map((i) => eye[i] - m[12 + i])), up = unit([m[4], m[5], m[6]]), h = Math.asin(Math.max(-1, Math.min(1, d[0] * up[0] + d[1] * up[1] + d[2] * up[2]))) / rad; return [Math.min(0, 2 - h), Math.max(0, 80 - h)]; }
   drawMenu(model, look, menu, o, sc) {
     const gl = this.gl, k = model.k, S = model.size, F = model.frame, cam = model.cam, pose = model.pose(menu), at = (n) => { const v = pose[n]; return v ? { r: [v.rx, v.ry, v.rz], t: [v.tx, v.ty, v.tz] } : {}; };
     const hx = Math.tan((cam.fov / 2) * rad) * cam.near, hy = (hx * S.h) / S.w, camM = matrix({ r: cam.r, t: cam.t }), vp = mul(frustum(-hx, hx, -hy, hy, cam.near, cam.far), rigidInverse(camM));
-    const obj = at('CarmenueObjects'), turned = o.yaw || o.pitch, place = matrix({ r: [(obj.r?.[0] || 0) + (o.pitch || 0), (obj.r?.[1] || 0) + (o.yaw || 0), obj.r?.[2] || 0], t: obj.t });
+    const obj = at('CarmenueObjects'), turned = o.yaw || o.pitch, place = this.placed(model, menu, o.yaw, o.pitch);
     const lights = model.lights(model.sceneCar).map((l) => { const v = pose[l.name]; return { ...l, pos: point(place, v ? [v.tx, v.ty, v.tz] : l.pos), att: v?.att ?? l.att }; });
     const ra = (n, glass) => { const v = at(glass ? 'WindowReflectionAdjustmentNode' : 'ReflectionAdjustmentNode').t || [0, 0, 0]; return v.map((x, i) => x + cam.t[i]); };
     const view = { vp, eye: cam.t, lights, ra }, lift = (p) => { const m = k.srt(p), v = pose[p.split('/').pop()]; return matrix(v ? { ...m, t: [m.t[0], v.ty, m.t[2]] } : m); };
     sc(F.x / S.w, 1);
-    const hides = (p) => p && k.strings(p).includes(menu.id);
+    const hides = (p) => !o.show && p && k.strings(p).includes(menu.id);
     if (o.floor && model.sceneGrid && !o.ids) {
       const G = model.sceneGrid, child = (n) => k.files.map((f) => f.path).find((p) => p.startsWith(G + '/') && p.endsWith('/' + n));
       const quad = (p, base, opt) => { const s = p && model.planeOf(p), im = p && k.images(k.link(p, 'Texture'))[0]; if (s && im) this.tris(this.tex(model, look, im), mul(vp, mul(base, matrix(k.srt(p)))), this.plane(...s), { gain: k.floats(p, 'BlendIntensity')?.[0] ?? 1, ...opt }); };
@@ -311,6 +323,11 @@ class Stage {
     };
     early.forEach(paint); mask(); late.forEach(paint);
   }
+  /** Auto aus dem Hauptmenü-Ring, vergrößert */
+  ringPlace(model, im) { const S = model.size, F = model.frame, s = Math.min((S.w - F.x - 40) / im.w, (S.h - 60) / im.h); return { s, x: F.x + (S.w - F.x - im.w * s) / 2, y: (S.h - im.h * s) / 2 }; }
+  drawRing(model, look, menu, o) { const im = look.ring(o), p = this.ringPlace(model, im); this.rt ||= this.gl.createTexture(); this.sprite(model, this.upload(this.rt, im.w, im.h, im.px), im.w, im.h, p.x, p.y, { sx: p.s, sy: p.s }); }
+  /** fertiges Präsentationsbild neben der Menüliste zeigen */
+  drawShow(model, look) { const im = look.show(), S = model.size, F = model.frame, s = Math.min((S.w - F.x - 24) / im.w, (S.h - 24) / im.h); this.sw ||= this.gl.createTexture(); this.sprite(model, this.upload(this.sw, im.w, im.h, im.px), im.w, im.h, F.x + (S.w - F.x - im.w * s) / 2, (S.h - im.h * s) / 2, { sx: s, sy: s }); }
   drawDrive(model, look, menu, o) {
     const gl = this.gl, k = model.k, S = model.size, D = model.ds, cam = model.dcam, u = Math.tan((cam.fov / 2) * rad) * cam.near / (D.w / 2);
     const vp = mul(frustum(-D.cx * u, (S.w - D.cx) * u, -(S.h - D.cy) * u, D.cy * u, cam.near, cam.far), rigidInverse(matrix({ r: cam.r, t: cam.t })));
@@ -319,7 +336,7 @@ class Stage {
     const turned = o.yaw || o.pitch, list = o.overlay && !o.ids && !turned ? menu.overlays : [];
     list.filter((l) => !l.top).forEach(paint);
     if (o.car) {
-      const eye = model.eye, place = mul(matrix({ r: [o.pitch || 0, D.turn + (o.yaw || 0), 0] }), matrix(k.srt(D.inst)));
+      const eye = model.eye, place = mul(this.placed(model, menu, o.yaw, o.pitch), matrix(k.srt(D.inst)));
       gl.clear(gl.DEPTH_BUFFER_BIT);
       this.drawNodes(model, look, model.car, place, { vp, eye: cam.t, lights: model.lights(model.sceneDrive), ra: (n) => (n.ds || [0, 0, 0]).map((x, i) => x + eye[i]) }, o);
     }
@@ -333,13 +350,66 @@ class Stage {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.none); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.none);
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.fbd); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, S.w, S.h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fbt, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.fbd);
-    gl.viewport(0, 0, S.w, S.h); this.draw(model, look, menu, { ...o, clip: null, ids: true });
+    gl.viewport(0, 0, S.w, S.h); this.draw(model, look, menu, { ...o, clip: null, ids: !o.fbo });
     const r = read(gl, S); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return r;
   }
-  /** Material unter einem Bildpunkt (x, y in Bildschirm-Pixeln) */
-  pick(model, look, menu, o, x, y) { return this.ids(model, look, menu, o, (gl, S) => { const px = new Uint8Array(4); gl.readPixels(Math.round(x), Math.round(S.h - 1 - y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return model.materials[px[0] - 1] || null; }); }
-  /** Zahl der sichtbaren Bildpunkte eines Materials; hinter Glas liegende Teile zählen mit */
-  count(model, look, menu, o, mat) { const id = model.materials.indexOf(mat) + 1; return this.ids(model, look, menu, { ...o, solid: !/GlassShader/.test(mat) }, (gl, S) => { const px = new Uint8Array(S.w * S.h * 4); gl.readPixels(0, 0, S.w, S.h, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] === id) n++; return n; }); }
+  /** 3D-Auto eines Menüs ohne Bilder und Boden: Teilnummern oder Farben, Zeilen von oben nach unten */
+  plain(model, look, menu, ids) {
+    return this.ids(model, look, menu, { car: true, show: true, solid: ids, fbo: !ids, overlay: false, floor: false, mask: false }, (gl, S) => { const p = new Uint8Array(S.w * S.h * 4); gl.readPixels(0, 0, S.w, S.h, gl.RGBA, gl.UNSIGNED_BYTE, p); const o = ids ? new Uint16Array(S.w * S.h) : new Uint8Array(p.length); for (let y = 0; y < S.h; y++) { const q = 4 * (S.h - 1 - y) * S.w; if (ids) for (let x = 0; x < S.w; x++) o[y * S.w + x] = p[q + 4 * x] + 256 * p[q + 4 * x + 1]; else o.set(p.subarray(q, q + 4 * S.w), 4 * y * S.w); } return o; });
+  }
+  /**
+   * Auto aus dem Blickwinkel des Hauptmenü-Rings zeichnen, im Licht von Drive Select. Rückgabe RGBA (vormultipliziert), Zeilen von oben nach unten.
+   * cam aus RINGS gilt für das Auto in Ausgangslage; die Kamera wird in die Drive-Select-Szene umgerechnet, damit Licht und Spiegelung stimmen.
+   */
+  ringShot(model, look, cam, w, h, flip) {
+    const gl = this.gl, k = model.k, { A, T, f, c } = cam, menu = { kind: 'drive' }, n = 1, z = 400, zz = (z + n) / (z - n), zw = (-2 * z * n) / (z - n);
+    const row = (g) => [0, 1, 2].map(g), Q = [A[6], A[7], A[8], T[2]], X = [A[0], A[1], A[2], T[0]], Y = [A[3], A[4], A[5], T[1]], P = new Float32Array(16);
+    for (let i = 0; i < 4; i++) { P[4 * i] = ((2 * c[0]) / w - 1) * Q[i] + ((2 * f) / w) * X[i]; P[4 * i + 1] = (1 - (2 * c[1]) / h) * Q[i] + ((2 * f) / h) * Y[i]; P[4 * i + 2] = zz * Q[i] + (i === 3 ? zw : 0); P[4 * i + 3] = Q[i]; }
+    const top = matrix(k.srt(model.carInst)), place = mul(this.placed(model, menu), matrix(k.srt(model.ds.inst))), back = mul(top, affineInverse(place)), eye = point(affineInverse(back), row((i) => -(A[i] * T[0] + A[3 + i] * T[1] + A[6 + i] * T[2])));
+    return this.shoot(w, h, () => this.drawNodes(model, look, model.car, place, { vp: flip === undefined ? mul(P, back) : mul(mul(P, matrix({ s: [1, -1, 1], t: [0, 2 * flip, 0] })), back), eye, lights: model.lights(model.sceneDrive), ra: (q) => (q.ds || [0, 0, 0]).map((x, i) => x + model.eye[i]) }, {}));
+  }
+  /** nebenher in eine eigene Bildfläche zeichnen (kantengeglättet mit smooth); Rückgabe RGBA, Zeilen von oben nach unten */
+  shoot(w, h, paint, smooth) {
+    const gl = this.gl, was = { view: gl.getParameter(gl.VIEWPORT), cut: gl.isEnabled(gl.SCISSOR_TEST), fb: gl.getParameter(gl.FRAMEBUFFER_BINDING) }, n = smooth ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES)) : 0, made = [];
+    const target = (samples) => { const fb = gl.createFramebuffer(), rb = [gl.RGBA8, gl.DEPTH_COMPONENT24].map((f) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); if (samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, f, w, h); else gl.renderbufferStorage(gl.RENDERBUFFER, f, w, h); return r; }); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb[0]); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb[1]); made.push([fb, rb]); return fb; };
+    const main = target(n); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Diese Bildgröße schafft die Grafikkarte nicht. Nimm eine kleinere.');
+    gl.viewport(0, 0, w, h); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); paint();
+    if (n) { const flat = target(0); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, main); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, flat); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, flat); }
+    const p = new Uint8Array(w * h * 4), o = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); for (let y = 0; y < h; y++) o.set(p.subarray(4 * (h - 1 - y) * w, 4 * (h - y) * w), 4 * y * w);
+    // wird auch mitten im Zeichnen aufgerufen: alles so hinterlassen, wie es war
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was.fb); gl.viewport(...was.view); if (was.cut) gl.enable(gl.SCISSOR_TEST); for (const [fb, rb] of made) { gl.deleteFramebuffer(fb); rb.forEach((r) => gl.deleteRenderbuffer(r)); } return o;
+  }
+  /** Maße des Autos in seinem eigenen Koordinatensystem */
+  carBox(model) {
+    if (!model.box) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const n of model.car) { const d = model.mesh(n.mesh).data; for (let i = 0; i < d.length; i += 8) { const p = point(n.m, [d[i], d[i + 1], d[i + 2]]); for (let a = 0; a < 3; a++) { if (p[a] < lo[a]) lo[a] = p[a]; if (p[a] > hi[a]) hi[a] = p[a]; } } } model.box = { lo, hi }; }
+    return model.box;
+  }
+  /** Drehung, bei der die Kamera das Auto unter diesem Winkel sieht: 0 = genau von vorn, 90 = Seite, 180 = hinten; high = Blickhöhe in Grad */
+  showView(model, angle, high) {
+    const m = this.placed(model, { kind: 'show' }), { lo, hi } = this.carBox(model), at = point(mul(m, matrix(model.k.srt(model.ds.inst))), lo.map((x, i) => (x + hi[i]) / 2)), d = unit(model.dcam.t.map((x, i) => x - at[i])), f = [-m[0], -m[1], -m[2]], az = (v) => Math.atan2(v[0], v[2]) / rad;
+    let y = az(d) - az(f) - angle; y = ((((y + 180) % 360) + 360) % 360) - 180; return [y, high - Math.asin(d[1]) / rad];
+  }
+  /** Auto fürs Präsentationsbild: Licht von Drive Select, eigene Kamera mit wenig Verzerrung. shift: Mitte nach oben/unten, room: Anteil der Höhe fürs Auto */
+  showShot(model, look, w, h, { yaw = 0, pitch = 0, zoom = 1, shift = 0, room = 1, mirror = true, mark, markAlpha }) {
+    const k = model.k, { lo, hi } = this.carBox(model), place = mul(this.placed(model, { kind: 'show' }, yaw, pitch), matrix(k.srt(model.ds.inst))), at = point(place, [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2)), size = Math.hypot(place[0], place[1], place[2]), L = Math.max(hi[0] - lo[0], hi[2] - lo[2]) * size;
+    const tv = Math.tan(11 * rad), th = (tv * w) / h, dir = unit(model.dcam.t.map((x, i) => x - at[i])), right = unit(cross([0, 1, 0], dir)), up = cross(dir, right), box = [lo[0], hi[0]].flatMap((x) => [lo[1], hi[1]].flatMap((y) => [lo[2], hi[2]].map((z) => point(place, [x, y, z]).map((v, a) => v - at[a])))), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // Abstand: das Auto füllt höchstens 86 % der Breite und 92 % der freien Höhe, von vorn aber nicht größer als von der Seite
+    const span = (D) => { const q = box.map((p) => { const z = D - dot(p, dir); return [dot(p, right) / z / th, dot(p, up) / z / tv]; }), x = q.map((v) => v[0]), y = q.map((v) => v[1]); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+    let D = L / 2 / (0.86 * th) + L * 0.12; for (let i = 0; i < 12; i++) { const [a, b, c, d] = span(D), k = Math.max((b - a) / 2 / 0.88, (d - c) / 2 / (0.92 * room)); if (k > 1.001) D *= k; } D /= zoom;
+    const [x0, x1, y0, y1] = span(D), eye = at.map((x, i) => x + dir[i] * D), view = new Float32Array([right[0], up[0], dir[0], 0, right[1], up[1], dir[1], 0, right[2], up[2], dir[2], 0, ...[right, up, dir].map((a) => -dot(a, eye)), 1]), n = D * 0.2, vp = mul(matrix({ t: [-(x0 + x1) / 2, shift - (y0 + y1) / 2, 0] }), mul(frustum(-n * th, n * th, -n * tv, n * tv, n, D * 4), view));
+    const see = { eye, lights: model.lights(model.sceneDrive), ra: (q) => (q.ds || [0, 0, 0]).map((x, i) => x + model.eye[i]) }, shot = (m) => this.shoot(w, h, () => this.drawNodes(model, look, model.car, place, { ...see, vp: m }, { mark, markAlpha, dusk: 0.42 }), true);
+    const px = (p) => { const q = [0, 1, 3].map((r) => vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r]); return [((q[0] / q[2] + 1) / 2) * w, ((1 - q[1] / q[2]) / 2) * h]; }, e = [(hi[0] - lo[0]) * 0.05, (hi[2] - lo[2]) * 0.1];
+    return { car: shot(vp), mirror: mirror && shot(mul(mul(vp, mul(place, matrix({ s: [1, -1, 1], t: [0, 2 * lo[1], 0] }))), affineInverse(place))), foot: [[lo[0] + e[0], lo[2] + e[1]], [hi[0] - e[0], lo[2] + e[1]], [hi[0] - e[0], hi[2] - e[1]], [lo[0] + e[0], hi[2] - e[1]]].map(([x, z]) => px(point(place, [x, lo[1], z]))) };
+  }
+  /** Einzelteil unter einem Bildpunkt (x, y in Bildschirm-Pixeln) */
+  pick(model, look, menu, o, x, y) { return this.ids(model, look, menu, o, (gl, S) => { const px = new Uint8Array(4); gl.readPixels(Math.round(x), Math.round(S.h - 1 - y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return model.items[px[0] + 256 * px[1] - 1] || null; }); }
+  /** Zahl der sichtbaren Bildpunkte der gewählten Teile; hinter Glas liegende Teile zählen mit */
+  count(model, look, menu, o, items) { const id = new Set(items.map((q) => model.index.get(q.key) + 1)); return this.ids(model, look, menu, { ...o, solid: !items.some((q) => /GlassShader/.test(q.mat)) }, (gl, S) => { const px = new Uint8Array(S.w * S.h * 4); gl.readPixels(0, 0, S.w, S.h, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 0; i < px.length; i += 4) if (id.has(px[i] + 256 * px[i + 1])) n++; return n; }); }
+}
+/** Umkehrung einer Lage-Matrix, auch mit Größenänderung */
+function affineInverse(m) {
+  const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = m, D = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e), r = [(e * i - f * h) / D, (c * h - b * i) / D, (b * f - c * e) / D, 0, (f * g - d * i) / D, (a * i - c * g) / D, (c * d - a * f) / D, 0, (d * h - e * g) / D, (b * g - a * h) / D, (a * e - b * d) / D, 0];
+  return new Float32Array([...r, -(r[0] * x + r[4] * y + r[8] * z), -(r[1] * x + r[5] * y + r[9] * z), -(r[2] * x + r[6] * y + r[10] * z), 1]);
 }
 /** Links- oder Rechtslenker-Fassung der Overlays */
 function overlaysOf(menu, rhd) { const o = menu.overlays; return o.some((l) => l.rhd) ? o.filter((l) => !!l.rhd === !!rhd) : o; }

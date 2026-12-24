@@ -6,6 +6,8 @@
 //   Danach Dateien im Wurzelordner und die Namen der eingebauten Eigenschaften.
 //   Block:   u32 n, n Bytes Tabelle, dann "Größe" Bytes Inhalt
 //   Verweise in den Daten sind 1-basierte Nummern: erst alle Dateien, dann die Eigenschaftsnamen.
+//   Die Tabelle nennt die Stellen dieser Verweise als Abstände, jeweils ab dem Ende des vorigen Verweises
+//   (7 Bit je Byte, höchstes zuerst, je Folgebyte +1 wie bei Git).
 const T_IMAGE = 10, T_LAYER = 180, T_NODE = new Set([110, 120, 130, 140, 190]);
 const latin1 = (b, a, e) => { let s = ''; for (let i = a; i < e; i++) s += String.fromCharCode(b[i]); return s; };
 
@@ -54,6 +56,7 @@ class Kzb {
     this.cache = new Map();
   }
   has(p) { return this.by.has(p); }
+  isJpeg(p) { const f = this.by.get(p); return !!f && f.size > 4 && this.b[f.at] === 0xff && this.b[f.at + 1] === 0xd8; }
   file(p) { const f = this.by.get(p); if (!f) throw new Error('Nicht in der kzb: ' + p); return f; }
   body(p) { const f = this.file(p); return this.b.subarray(f.at, f.at + f.size); }
   view(p) { const f = this.file(p); return new DataView(this.b.buffer, this.b.byteOffset + f.at, f.size); }
@@ -95,7 +98,7 @@ class Kzb {
     if (!tex || !this.has(tex)) return [];
     const v = this.view(tex), n = v.byteLength, cube = n >= 44;
     const at = cube ? [20, 24, 28, 32, 36, 40] : [n - 4];
-    return at.map((o) => this.ref[v.getUint32(o, true)]).filter((p) => p && this.has(p) && this.file(p).type === T_IMAGE);
+    return at.map((o) => this.ref[v.getUint32(o, true)]).filter((p) => p && this.has(p) && (this.file(p).type === T_IMAGE || this.isJpeg(p)));
   }
   /** Animationsclip: Knoten -> {tx,ty,tz,rx,ry,rz,att}, bei Bewegungen der letzte Schlüssel */
   clip(path) {
@@ -141,32 +144,121 @@ class Kzb {
     return { data, count, parts };
   }
 
+  /** Stellen aller Verweise in einem Block */
+  refsIn(f) {
+    const b = this.b, out = []; let p = f.off + 4, at = 0; const end = p + this.dv.getUint32(f.off, true);
+    while (p < end) { let c = b[p++], v = c & 127; while (c & 128) { c = b[p++]; v = (v + 1) * 128 + (c & 127); } at += v; out.push(at); at += 4; }
+    return out;
+  }
+  /**
+   * Datei mit zusätzlichen Materialien neu aufbauen. clones: [{path, from}] Kopie eines vorhandenen Blocks im selben Ordner,
+   * meshes: Map Pfad -> {parts: [{mat (Pfad), idx}], extra} neue Aufteilung der Dreiecke und angehängte Ecken (je 8 Zahlen). Alle Verweise werden umnummeriert.
+   */
+  restructure(clones, meshes) {
+    const src = this.dv, u = (p) => src.getUint32(p), al = (q) => q + ((4 - (q % 4)) % 4), head = [], files = [];
+    const w32 = (v) => head.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255), at = new Map(this.files.map((f) => [f.entry, f])), more = new Map();
+    for (const c of clones) { if (this.has(c.path)) throw new Error('Name schon vergeben: ' + c.path); (more.get(c.from) || more.set(c.from, []).get(c.from)).push(c.path); }
+    const text = (s) => { head.push(s.length >> 8, s.length & 255); for (let i = 0; i < s.length; i++) head.push(s.charCodeAt(i)); while (head.length % 4) head.push(0); };
+    for (let i = 0; i < 0x40; i++) head.push(this.b[i]);
+    const file = (f, path) => { files.push({ f, path, at: head.length }); w32(0); w32(f.size); w32(f.type); w32(u(f.entry + 12)); text(path.split('/').pop()); };
+    // jede Datei wie im Original, ihre Kopien direkt dahinter
+    const fileList = (p) => { const n = u(p), here = head.length; let count = n; p += 4; w32(0); for (let i = 0; i < n; i++) { const f = at.get(p); file(f, f.path); for (const c of more.get(f.path) || []) { file(f, c); count++; } p = al(p + 18 + src.getUint16(p + 16)); } set(here, count); return p; };
+    const set = (o, v) => { head[o] = (v >>> 24) & 255; head[o + 1] = (v >>> 16) & 255; head[o + 2] = (v >>> 8) & 255; head[o + 3] = v & 255; };
+    const folder = (p) => { const here = head.length, q = p + 4, n = src.getUint16(q); w32(0); text(latin1(this.b, q + 2, q + 2 + n)); p = al(q + 2 + n); let c = u(p); p += 4; w32(c); while (c--) p = folder(p); p = fileList(p); set(here, head.length - here); return p; };
+    let p = 0x40; for (let n = u(0x3c); n--;) p = folder(p);
+    const root = head.length; p = fileList(p);
+    for (; p < this.dirEnd; p++) head.push(this.b[p]);
+    const first = Math.min(...this.files.map((f) => f.off)); for (; p < first; p++) head.push(this.b[p]);
+    // Nummern: erst alle Dateien in Verzeichnisfolge, dann die Eigenschaftsnamen
+    const id = new Map(files.map((x, i) => [x.path, i + 1])), old = this.files.length, plus = files.length - old, turn = this.ref.map((path, i) => (i === 0 ? 0 : i <= old ? id.get(path) : i + plus));
+    set(0x30, this.ref.length - 1 + plus); set(0x34, root - 16); set(0x2c, head.length - 0x2c);
+    // Blöcke in alter Reihenfolge
+    const order = [...files].sort((a, b) => a.f.off - b.f.off || a.at - b.at), blocks = [];
+    let len = head.length;
+    for (const x of order) {
+      const { parts, extra } = (x.path === x.f.path && meshes.get(x.path)) || {}; let body, table;
+      if (parts) { const m = this.meshBlock(x.path, parts.map((q) => ({ ...q, mat: id.get(q.mat) })), extra); body = m.body; table = pack(m.refs); if (parts.some((q) => !id.has(q.mat))) throw new Error('Material fehlt: ' + x.path); } else {
+        body = this.b.slice(x.f.at, x.f.at + x.f.size); table = this.b.subarray(x.f.off + 4, x.f.at);
+        const dv = new DataView(body.buffer); for (const o of this.refsIn(x.f)) dv.setUint32(o, turn[dv.getUint32(o, true)], true);
+      }
+      set(x.at, len); set(x.at + 4, body.length); blocks.push({ off: len, table, body }); len += 4 + table.length + body.length;
+    }
+    set(4, len);
+    const out = new Uint8Array(len), dv = new DataView(out.buffer); out.set(head);
+    for (const b of blocks) { dv.setUint32(b.off, b.table.length, true); out.set(b.table, b.off + 4); out.set(b.body, b.off + 4 + b.table.length); }
+    return this.verify(new Kzb(out, this.name), new Map(clones.map((c) => [c.path, c.from])), meshes);
+  }
+  /** Gegenprobe: gleiche Dateien, gleiche Inhalte, jeder Verweis zeigt auf denselben Namen, kein Dreieck verloren */
+  verify(k, clones, meshes) {
+    const no = (t) => { throw new Error('Gegenprobe beim Aufteilen: ' + t); };
+    if (k.files.length !== this.files.length + clones.size) no('Zahl der Einträge');
+    for (const f of k.files) {
+      const from = clones.get(f.path) || f.path, g = this.file(from), a = k.body(f.path), b = this.body(from);
+      if (f.type !== g.type) no(f.path);
+      const ra = k.refsIn(f), names = (z, zf, r) => r.map((o) => z.ref[z.dv.getUint32(zf.at + o, true)]);
+      if (meshes.has(f.path)) {
+        const x = k.mesh(f.path), y = this.mesh(f.path), add = (meshes.get(f.path).extra?.length || 0) / 8, base = (m) => clones.get(m) || m;
+        if (x.count !== y.count + add || x.parts.some((q) => q.idx.some((i) => i >= x.count))) no('Ecken in ' + f.path);
+        for (let i = 0; i < y.data.length; i++) if (x.data[i] !== y.data[i]) no('Ecken in ' + f.path);
+        // je Material: ohne Schnitt dieselben Dreiecke, mit Schnitt dieselbe Fläche
+        const tri = (m, mat) => { const o = []; for (const q of m.parts) if (base(q.mat) === mat) for (let i = 0; i < q.idx.length; i += 3) o.push(q.idx[i] * 2 ** 32 + q.idx[i + 1] * 2 ** 16 + q.idx[i + 2]); return o.sort((u, v) => u - v); };
+        const area = (m, mat) => { let z = 0; const d = m.data; for (const q of m.parts) if (base(q.mat) === mat) for (let i = 0; i < q.idx.length; i += 3) { const [g, h, j] = [0, 1, 2].map((e) => 8 * q.idx[i + e]), e = [0, 1, 2].map((e) => d[h + e] - d[g + e]), w = [0, 1, 2].map((e) => d[j + e] - d[g + e]); z += Math.hypot(e[1] * w[2] - e[2] * w[1], e[2] * w[0] - e[0] * w[2], e[0] * w[1] - e[1] * w[0]); } return z; };
+        for (const mat of new Set(y.parts.map((q) => q.mat))) { const s = tri(x, mat), t = tri(y, mat); if (s.length === t.length && s.every((v, i) => v === t[i])) continue; const u = area(x, mat), v = area(y, mat); if (!add || Math.abs(u - v) > 0.002 * v) no('Dreiecke in ' + f.path); }
+        if (x.parts.some((q) => !y.parts.some((r) => r.mat === base(q.mat)))) no('Materialien in ' + f.path);
+        if (names(k, f, ra).join() !== x.parts.map((q) => q.mat).join()) no('Verweise in ' + f.path);
+        continue;
+      }
+      const rb = this.refsIn(g); if (a.length !== b.length || ra.length !== rb.length || ra.some((o, i) => o !== rb[i])) no(f.path);
+      const na = names(k, f, ra), nb = names(this, g, rb); if (na.some((x, i) => x !== nb[i])) no('Verweise in ' + f.path);
+      const skip = new Set(ra.flatMap((o) => [o, o + 1, o + 2, o + 3])); for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !skip.has(i)) no(f.path);
+    }
+    return k;
+  }
+  /** Inhalt eines Mesh-Blocks mit neuer Dreiecksaufteilung; alte Ecken und Nachspann bleiben bytegleich */
+  meshBlock(path, parts, extra = []) {
+    const b = this.body(path), v = this.view(path), attrs = []; let o = 8, stride = 0;
+    for (let n = v.getUint32(4, true); n--;) { o += 2 + v.getUint16(o, true); o += (4 - (o % 4)) % 4; const a = { sem: v.getUint32(o, true), n: v.getUint32(o + 8, true), at: stride }; attrs.push(a); stride += 2 * a.n; o += 12; }
+    const countAt = o, count = v.getUint32(o, true), more = extra.length / 8, vEnd = o + 4 + count * stride; if (stride % 4 && more) throw new Error('Mesh lässt sich nicht erweitern: ' + path);
+    o = vEnd; const wide = [];
+    let n = v.getUint32(o, true); o += 4; while (n--) { const w = v.getUint32(o + 8, true); wide.push(w); o += 12 + v.getUint32(o + 4, true) * w; o += (4 - (o % 4)) % 4; }
+    const w = Math.max(...wide), pad = (x) => x + ((4 - (x % 4)) % 4), start = vEnd + more * stride; if (w === 2 && count + more > 65535) throw new Error('Zu viele Ecken: ' + path);
+    let len = start + 4; for (const p of parts) len = pad(len + 12 + p.idx.length * w);
+    const body = new Uint8Array(len + b.length - o), dv = new DataView(body.buffer), refs = []; body.set(b.subarray(0, vEnd)); dv.setUint32(countAt, count + more, true);
+    const from = { 0: 0, 1: 3, 3: 6 };
+    for (let i = 0; i < more; i++) for (const a of attrs) { if (!(a.sem in from)) throw new Error('Mesh lässt sich nicht erweitern: ' + path); for (let c = 0; c < a.n; c++) dv.setUint16(vEnd + i * stride + a.at + 2 * c, toHalf(extra[8 * i + from[a.sem] + c]), true); }
+    dv.setUint32(start, parts.length, true); let q = start + 4;
+    for (const p of parts) { refs.push(q); dv.setUint32(q, p.mat, true); dv.setUint32(q + 4, p.idx.length, true); dv.setUint32(q + 8, w, true); q += 12; for (const i of p.idx) { if (w === 2) dv.setUint16(q, i, true); else dv.setUint32(q, i, true); q += w; } q = pad(q); }
+    body.set(b.subarray(o), len); return { body, refs };
+  }
+
   /**
    * Neue Datei bauen. images: Map Pfad -> PNG (Uint8Array), values: Map "Pfad|Eigenschaft" -> Zahlen.
    * Bilder kommen an ihren alten Platz; nur was nicht passt, wird ans Dateiende gehängt.
    */
   build(images, values) {
-    const log = [], tail = [];
-    let len = this.b.length;
+    const log = [];
     const todo = [];
     for (const [path, png] of images) {
       if (!this.has(path)) continue;
       const why = checkPng(png);
       if (why) throw new Error(path.split('/').pop() + ': ' + why);
       const f = this.file(path), fits = png.length <= f.room;
-      if (!fits) { len += (4 - (len % 4)) % 4; todo.push({ f, png, off: len }); len += 4 + png.length; } else todo.push({ f, png });
-      log.push({ path, bytes: png.length, before: f.size, how: fits ? 'ersetzt' : 'angehängt' });
+      todo.push({ f, png, fits });
+      log.push({ path, bytes: png.length, before: f.size, how: fits ? 'ersetzt' : 'größer' });
     }
-    const out = new Uint8Array(len), dv = new DataView(out.buffer);
-    out.set(this.b);
-    for (const { f, png, off } of todo) {
-      if (off === undefined) { out.fill(0, f.at, f.at + Math.min(f.room, Math.max(f.size, png.length))); out.set(png, f.at); } else { dv.setUint32(off, 0); out.set(png, off + 4); dv.setUint32(f.entry, off); }
-      dv.setUint32(f.entry + 4, png.length);
+    // Größere Bilder: alles dahinter rückt auf, damit kein toter Platz in der Datei bleibt. moved(o) = neue Stelle eines Blocks
+    const ends = [...new Set(this.files.map((f) => f.off)), this.b.length].sort((a, b) => a - b), cuts = todo.filter((t) => !t.fits).map((t) => { const end = ends.find((o) => o > t.f.off); return { from: t.f.at, end, plus: t.png.length - (end - t.f.at), png: t.png }; }).sort((a, b) => a.end - b.end);
+    const moved = (o) => cuts.reduce((s, c) => (o >= c.end ? s + c.plus : s), o), len = moved(this.b.length), out = new Uint8Array(len), dv = new DataView(out.buffer);
+    let from = 0; for (const c of [...cuts, null]) { const to = c ? c.from : this.b.length; out.set(this.b.subarray(from, to), cuts.reduce((s, x) => (from >= x.end ? s + x.plus : s), from)); if (c) from = c.end; }
+    if (cuts.length) for (const f of this.files) dv.setUint32(f.entry, moved(f.off));
+    for (const { f, png, fits } of todo) {
+      const at = moved(f.off) + f.at - f.off; if (fits) out.fill(0, at, at + Math.min(f.room, Math.max(f.size, png.length)));
+      out.set(png, at); dv.setUint32(f.entry + 4, png.length);
     }
     for (const [key, v] of values) {
       const [path, name] = key.split('|'), r = this.has(path) && this.props(path).get(name);
       if (!r) continue;
-      v.forEach((x, i) => { if (i < r.n) dv.setFloat32(r.at + 4 * i, x, true); });
+      v.forEach((x, i) => { if (i < r.n) dv.setFloat32(moved(this.file(path).off) + r.at - this.file(path).off + 4 * i, x, true); });
       log.push({ path, value: name, how: 'Wert geändert' });
     }
     for (const f of this.files) if (f.wrong && !images.has(f.path)) { dv.setUint32(f.entry + 4, f.size); log.push({ path: f.path, how: 'Länge korrigiert' }); }
@@ -184,9 +276,16 @@ class Kzb {
   }
 }
 
+/** Verweistabelle aus den Stellen bauen, Gegenstück zu refsIn */
+function pack(refs) { const out = []; let last = 0; for (const r of refs) { let v = r - last; last = r + 4; const t = [v & 127]; while ((v = Math.floor(v / 128))) t.unshift(128 | (--v & 127)); out.push(...t); } return Uint8Array.from(out); }
 function half(h) {
   const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023;
   return e === 0 ? s * f * 2 ** -24 : e === 31 ? 0 : s * (1 + f / 1024) * 2 ** (e - 15);
+}
+function toHalf(x) {
+  const s = x < 0 || Object.is(x, -0) ? 0x8000 : 0, a = Math.abs(x); if (a >= 65504) return s | 0x7bff; if (a < 2 ** -14) return s | Math.round(a * 2 ** 24);
+  let e = Math.floor(Math.log2(a)); if (2 ** e > a) e--; else if (2 ** (e + 1) <= a) e++;
+  return s | (((e + 15) << 10) + Math.round((a / 2 ** e - 1) * 1024));
 }
 /** Prüfsumme wie der Befehl cksum auf der Unit */
 function cksum(b) {
